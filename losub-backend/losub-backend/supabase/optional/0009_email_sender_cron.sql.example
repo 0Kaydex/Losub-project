@@ -1,0 +1,16 @@
+-- OPTIONAL and manual: runs the email sender every 5 minutes so queued reminders actually go out.
+-- Before running: enable the pg_net extension (Database > Extensions), then replace the two placeholders.
+-- Run it by hand in the SQL editor. It is not part of the automatic migrations because it contains a secret.
+-- (For better secret handling you can keep the value in Supabase Vault instead.)
+
+select cron.schedule(
+  'losub-send-emails',
+  '*/5 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-emails',
+    headers := jsonb_build_object('x-cron-secret', 'YOUR_CRON_SECRET', 'Content-Type', 'application/json'),
+    body := '{}'::jsonb
+  )
+  $$
+);

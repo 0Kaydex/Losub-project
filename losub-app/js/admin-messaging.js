@@ -1,31 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
-
-  // One retry + timeout, so a slow/cold backend doesn't read as broken.
-  async function apiFetch(url, options = {}, { timeoutMs = 8000, retries = 1 } = {}) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        if (attempt === retries) throw err;
-        await new Promise(r => setTimeout(r, 500));
-      }
-    }
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
   function escapeHtml(str) {
     const div = document.createElement("div");
@@ -34,7 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function timeLabel(isoString) {
-    const d = new Date(isoString + "Z");
+    const d = new Date(isoString);
     const diffMs = Date.now() - d.getTime();
     const mins = Math.floor(diffMs / 60000);
     if (mins < 1) return "just now";
@@ -121,14 +96,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadThreads() {
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/messages/threads`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      const data = await res.json();
+      const data = await Losub.rpc("admin_support_threads");
       threads = data.threads || [];
       renderThreadList();
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("threadList").innerHTML = `<p class="empty-state">Couldn't load conversations. Refresh to try again.</p>`;
     }
   }
@@ -138,19 +110,12 @@ document.addEventListener("DOMContentLoaded", () => {
     renderThreadList();
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/messages/${groupId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (!res.ok) {
-        document.getElementById("threadPanel").innerHTML = `<p class="empty-state">Couldn't load that conversation.</p>`;
-        return;
-      }
-      const data = await res.json();
+      const data = await Losub.rpc("admin_get_support_thread", { p_group: groupId });
       activeMessages = data.messages || [];
       renderThreadPanel({ manager: data.manager, plan: data.plan });
-    } catch {
-      document.getElementById("threadPanel").innerHTML = `<p class="empty-state">Couldn't reach Losub — check your connection and try again.</p>`;
+    } catch (error) {
+      Losub.showError(error);
+      document.getElementById("threadPanel").textContent = error.message || "Couldn't load that conversation.";
     }
 
     if (pollTimer) clearInterval(pollTimer);
@@ -159,15 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function refreshActiveThread(groupId) {
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/messages/${groupId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await Losub.rpc("admin_get_support_thread", { p_group: groupId });
       activeMessages = data.messages || [];
       renderMessages();
-    } catch {
-      // silent on poll failures
+    } catch (error) {
+      console.error("Could not refresh support messages:", error);
     }
   }
 
@@ -181,22 +142,12 @@ document.addEventListener("DOMContentLoaded", () => {
     input.disabled = true;
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/messages/${activeGroupId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ body }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Couldn't send that message.");
-      } else {
-        input.value = "";
-        await refreshActiveThread(activeGroupId);
-        await loadThreads();
-      }
-    } catch {
-      alert("Couldn't reach Losub — check your connection and try again.");
+      await Losub.rpc("admin_send_support_message", { p_group: activeGroupId, p_body: body });
+      input.value = "";
+      await refreshActiveThread(activeGroupId);
+      await loadThreads();
+    } catch (error) {
+      alert(error.message || "Couldn't send that message.");
     }
 
     btn.disabled = false;

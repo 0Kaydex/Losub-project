@@ -1,0 +1,264 @@
+// Runs the real Edge Function code (payments, airtime and data, emails) against the real SQL.
+// The Supabase client is replaced by a thin wrapper around the test database, and Paystack, Gsubz and
+// Resend are faked, so nothing leaves your computer. Run:  npm install && npm test
+import { build } from "esbuild";
+import { createHmac } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+import { createDb } from "./bootstrap.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "supabase", "functions");
+const db = await createDb();
+
+/* ---------- A fake Supabase client that talks to the test database ---------- */
+globalThis.__createClient = () => ({
+  auth: {
+    getUser: async (token) => {
+      const { rows } = await db.query(`select id from auth.users where id::text = $1`, [token]);
+      return rows[0] ? { data: { user: { id: rows[0].id } }, error: null } : { data: { user: null }, error: { message: "bad token" } };
+    },
+  },
+  from: (table) => ({
+    select: () => ({
+      eq: (col, val) => ({ single: async () => ({ data: (await db.query(`select * from public.${table} where ${col} = $1`, [val])).rows[0] ?? null }) }),
+    }),
+  }),
+  rpc: async (name, args = {}) => {
+    const keys = Object.keys(args);
+    const call = `public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")})`;
+    await db.exec("set role service_role");
+    try {
+      const sql = name === "claim_outbox" ? `select * from ${call}` : `select ${call} as r`;
+      const { rows } = await db.query(sql, keys.map((k) => args[k]));
+      return { data: name === "claim_outbox" ? rows : rows[0].r, error: null };
+    } catch (e) {
+      return { data: null, error: { message: e.message, code: e.code } };
+    } finally {
+      await db.exec("reset role");
+    }
+  },
+});
+
+/* ---------- Fake outside world ---------- */
+const ENV = { PAYSTACK_SECRET_KEY: "sk_test_x", GSUBZ_API_KEY: "gk", ALLOWED_ORIGINS: "http://localhost:5500", CRON_SECRET: "s3cret", RESEND_API_KEY: "rk", MAIL_FROM: "Losub <hi@t.test>" };
+const world = { paystack: {}, gsubzPay: "success", gsubzPlans: {}, resendOk: true, sentMail: [], payCalls: 0 };
+const reply = (body, status = 200) => new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url);
+  if (url.startsWith("https://api.paystack.co/transaction/verify/")) {
+    const ref = decodeURIComponent(url.split("/").pop());
+    const p = world.paystack[ref];
+    return p ? reply({ status: true, data: { status: "success", currency: "NGN", ...p } }) : reply({ status: false, message: "not found" }, 404);
+  }
+  if (url.includes("/plans/?service=")) {
+    const plans = world.gsubzPlans[new URL(url).searchParams.get("service")];
+    return plans ? reply({ plans }) : reply({ plans: [] }, 404);
+  }
+  if (url.endsWith("/pay/")) {
+    world.payCalls++;
+    if (world.gsubzPay === "timeout") throw Object.assign(new Error("aborted"), { name: "AbortError" });
+    if (world.gsubzPay === "html") return reply("<html>Bad gateway</html>", 502);
+    if (world.gsubzPay === "fail") return reply({ code: "400", content: { description: "Insufficient provider balance" } });
+    return reply({ code: "200", status: "TRANSACTION_SUCCESSFUL" });
+  }
+  if (url === "https://api.resend.com/emails") {
+    const body = JSON.parse(init.body);
+    if (!world.resendOk) return reply("nope", 500);
+    world.sentMail.push(body);
+    return reply({ id: "m1" });
+  }
+  throw new Error(`unexpected fetch: ${url}`);
+};
+
+/* ---------- Load each function's real code ---------- */
+const stubEsm = { name: "stub-esm", setup(b) {
+  b.onResolve({ filter: /^https:\/\/esm\.sh\// }, () => ({ path: "supabase", namespace: "stub" }));
+  b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export const createClient = (...a) => globalThis.__createClient(...a);", loader: "js" }));
+} };
+globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (handler) => { globalThis.__handler = handler; } };
+
+async function load(name) {
+  const out = await build({ entryPoints: [join(root, name, "index.ts")], bundle: true, format: "esm", platform: "neutral", write: false, plugins: [stubEsm], logLevel: "silent" });
+  await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
+  return globalThis.__handler;
+}
+const fn = { verify: await load("paystack-verify"), webhook: await load("paystack-webhook"), gsubz: await load("gsubz"), emails: await load("send-emails") };
+
+/* ---------- Helpers ---------- */
+const ids = {};
+["ada", "bola", "chi", "dayo"].forEach((p, i) => (ids[p] = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`));
+for (const p of Object.keys(ids)) await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [ids[p], `${p}@t.test`, JSON.stringify({ full_name: p })]);
+await db.query(`update profiles set role = 'admin' where id = $1`, [ids.ada]);
+
+const call = async (handler, path, { user, method = "POST", body, headers = {}, raw } = {}) => {
+  const res = await handler(new Request(`http://fn.test${path}`, {
+    method, body: raw ?? (body ? JSON.stringify(body) : undefined),
+    headers: { "content-type": "application/json", ...(user ? { authorization: `Bearer ${ids[user] ?? user}` } : {}), ...headers },
+  }));
+  const text = await res.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, data, headers: res.headers };
+};
+const balance = async (u) => Number((await db.query(`select balance_kobo from wallets where user_id = $1`, [ids[u]])).rows[0].balance_kobo);
+const txs = async (u) => (await db.query(`select type, amount_kobo, status, reference from wallet_transactions where user_id = $1 order by id`, [ids[u]])).rows.map((r) => [r.type, Number(r.amount_kobo), r.status]);
+const sign = (body) => createHmac("sha512", ENV.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+const charge = (reference, amount, email) => JSON.stringify({ event: "charge.success", data: { reference, amount, customer: { email } } });
+const pay = (reference, amount, email) => (world.paystack[reference] = { amount, customer: { email } });
+
+let passed = 0, failed = 0;
+async function test(name, run) {
+  try { await run(); passed++; console.log(`  ok   ${name}`); }
+  catch (e) { failed++; console.log(`  FAIL ${name}\n         ${String(e.message).split("\n")[0]}`); }
+}
+
+console.log("\nPaystack verify (wallet page)");
+await test("rejects a caller who is not logged in or has a bad token", async () => {
+  assert.equal((await call(fn.verify, "/", { body: { reference: "ref_a1" } })).status, 401);
+  assert.equal((await call(fn.verify, "/", { user: "not-a-user", body: { reference: "ref_a1" } })).status, 401);
+});
+await test("credits a verified payment once and says so when repeated", async () => {
+  pay("ref_ok1", 500000, "bola@t.test");
+  const first = await call(fn.verify, "/", { user: "bola", body: { reference: "ref_ok1" } });
+  assert.equal(first.status, 200); assert.equal(first.data.message, "Wallet funded."); assert.equal(first.data.balance, 4950);
+  const again = await call(fn.verify, "/", { user: "bola", body: { reference: "ref_ok1" } });
+  assert.equal(again.data.message, "Already processed."); assert.equal(await balance("bola"), 495000);
+});
+await test("refuses someone else's payment, unknown references and malformed input", async () => {
+  pay("ref_chi", 500000, "chi@t.test");
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: { reference: "ref_chi" } })).status, 403);
+  assert.equal(await balance("chi"), 0);
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: { reference: "ref_missing" } })).status, 400);
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: { reference: "../../etc" } })).status, 400);
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: {} })).status, 400);
+});
+await test("blocks suspended users and answers browser preflight only for allowed sites", async () => {
+  await db.query(`update profiles set suspended = true where id = $1`, [ids.dayo]);
+  assert.equal((await call(fn.verify, "/", { user: "dayo", body: { reference: "ref_zz9" } })).status, 403);
+  await db.query(`update profiles set suspended = false where id = $1`, [ids.dayo]);
+  const ok = await call(fn.verify, "/", { method: "OPTIONS", headers: { origin: "http://localhost:5500" } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), "http://localhost:5500");
+  const evil = await call(fn.verify, "/", { method: "OPTIONS", headers: { origin: "https://evil.test" } });
+  assert.notEqual(evil.headers.get("access-control-allow-origin"), "https://evil.test");
+});
+
+console.log("\nPaystack webhook");
+await test("rejects missing or wrong signatures", async () => {
+  const body = charge("ref_w0", 500000, "chi@t.test"); pay("ref_w0", 500000, "chi@t.test");
+  assert.equal((await call(fn.webhook, "/", { raw: body })).status, 401);
+  assert.equal((await call(fn.webhook, "/", { raw: body, headers: { "x-paystack-signature": "deadbeef" } })).status, 401);
+  assert.equal(await balance("chi"), 0);
+});
+await test("credits a signed charge.success exactly once, even if delivered twice", async () => {
+  const body = charge("ref_w1", 300000, "chi@t.test"); pay("ref_w1", 300000, "chi@t.test");
+  for (let i = 0; i < 2; i++) assert.equal((await call(fn.webhook, "/", { raw: body, headers: { "x-paystack-signature": sign(body) } })).status, 200);
+  assert.equal(await balance("chi"), 295000);
+});
+await test("never credits what Paystack does not confirm, other events, unknown emails, or tiny amounts", async () => {
+  const sig = (b) => ({ "x-paystack-signature": sign(b) });
+  const unconfirmed = charge("ref_fake", 900000, "chi@t.test");           // body says paid, Paystack has no record
+  assert.equal((await call(fn.webhook, "/", { raw: unconfirmed, headers: sig(unconfirmed) })).status, 200);
+  const other = JSON.stringify({ event: "transfer.success", data: { reference: "ref_t" } });
+  assert.equal((await call(fn.webhook, "/", { raw: other, headers: sig(other) })).status, 200);
+  const stranger = charge("ref_x", 500000, "nobody@t.test"); pay("ref_x", 500000, "nobody@t.test");
+  assert.equal((await call(fn.webhook, "/", { raw: stranger, headers: sig(stranger) })).status, 200);
+  const tiny = charge("ref_s", 5000, "chi@t.test"); pay("ref_s", 5000, "chi@t.test");
+  assert.equal((await call(fn.webhook, "/", { raw: tiny, headers: sig(tiny) })).status, 200);
+  assert.equal(await balance("chi"), 295000);
+});
+
+console.log("\nAirtime and data (Gsubz)");
+await db.query(`update wallets set balance_kobo = 1000000 where user_id = $1`, [ids.dayo]);
+world.gsubzPlans = {
+  mtn_sme: [{ value: "500mb", displayName: "500MB - 30 days", price: 150 }, { value: "1gb", displayName: "1GB - 30 days", price: 280 }, { value: "bad", displayName: "No price" }],
+  mtn_gifting: [{ value: "500mb", displayName: "500MB gift", price: 160 }],
+};
+const airtime = (user, body) => call(fn.gsubz, "/gsubz/airtime", { user, body });
+await test("requires a logged-in user and valid input", async () => {
+  assert.equal((await airtime(undefined, { network: "mtn", phone: "08012345678", amount: 100 })).status, 401);
+  assert.equal((await airtime("dayo", { network: "mtn", phone: "123", amount: 100 })).status, 400);
+  assert.equal((await airtime("dayo", { network: "vodafone", phone: "08012345678", amount: 100 })).status, 400);
+  assert.equal((await airtime("dayo", { network: "mtn", phone: "08012345678", amount: 10 })).status, 400);
+  assert.equal((await airtime("dayo", { network: "mtn", phone: "08012345678", amount: 100.5 })).status, 400);
+  assert.equal(world.payCalls, 0);
+});
+await test("a successful purchase takes the money once and is marked success", async () => {
+  const before = await balance("dayo");
+  const r = await airtime("dayo", { network: "mtn", phone: "08012345678", amount: 100, request_id: "req-ok-0001" });
+  assert.equal(r.status, 200); assert.equal(r.data.balance, (before - 10000) / 100);
+  assert.deepEqual((await txs("dayo")).at(-1), ["airtime", -10000, "success"]);
+});
+await test("the same request id cannot be used twice", async () => {
+  const r = await airtime("dayo", { network: "mtn", phone: "08012345678", amount: 100, request_id: "req-ok-0001" });
+  assert.equal(r.status, 409);
+});
+await test("a provider failure refunds the wallet automatically", async () => {
+  world.gsubzPay = "fail";
+  const before = await balance("dayo");
+  const r = await airtime("dayo", { network: "glo", phone: "08012345678", amount: 200 });
+  assert.equal(r.status, 400); assert.match(r.data.error, /Insufficient provider balance/);
+  assert.equal(await balance("dayo"), before);
+  const t = await txs("dayo");
+  assert.deepEqual(t.slice(-2).map((x) => x[0] + ":" + x[2]), ["airtime:failed", "refund:success"]);
+});
+await test("a timeout or unreadable reply holds the money as pending for an admin, never refunds blindly", async () => {
+  for (const mode of ["timeout", "html"]) {
+    world.gsubzPay = mode;
+    const before = await balance("dayo");
+    const r = await airtime("dayo", { network: "mtn", phone: "08012345678", amount: 300, request_id: `req-${mode}-0001` });
+    assert.equal(r.status, 202); assert.equal(r.data.pending, true);
+    assert.equal(await balance("dayo"), before - 30000);
+  }
+  assert.equal((await db.query(`select count(*)::int as n from wallet_transactions where status = 'pending'`)).rows[0].n, 2);
+});
+await test("an admin can settle a held purchase either way", async () => {
+  const before = await balance("dayo");
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [ids.ada]);
+  await db.exec("set role authenticated");
+  try {
+    await db.query(`select public.admin_resolve_purchase('req-timeout-0001', false)`);
+    await db.query(`select public.admin_resolve_purchase('req-html-0001', true)`);
+  } finally { await db.exec("reset role"); }
+  assert.equal(await balance("dayo"), before + 30000);   // one refunded, one confirmed as delivered
+});
+await test("not enough balance stops the purchase before the provider is called", async () => {
+  world.gsubzPay = "success"; world.payCalls = 0;
+  const r = await airtime("bola", { network: "mtn", phone: "08012345678", amount: 100000 });
+  assert.equal(r.status, 400); assert.match(r.data.error, /Insufficient wallet balance/); assert.equal(world.payCalls, 0);
+});
+await test("data plans are listed with prices, sorted by size, hiding plans without a price", async () => {
+  const r = await call(fn.gsubz, "/gsubz/data-plans?network=mtn", { user: "dayo", method: "GET" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.plans.map((p) => p.name), ["500MB - 30 days", "500MB gift", "1GB - 30 days"]);
+  assert.equal((await call(fn.gsubz, "/gsubz/data-plans?network=nope", { user: "dayo", method: "GET" })).status, 400);
+});
+await test("a data purchase is charged at the provider's price, whatever the browser sends", async () => {
+  const before = await balance("dayo");
+  const r = await call(fn.gsubz, "/gsubz/data", { user: "dayo", body: { network: "mtn", phone: "08012345678", variation_code: "1gb", serviceID: "mtn_sme", amount: 1, price: 1 } });
+  assert.equal(r.status, 200);
+  assert.equal(await balance("dayo"), before - 28000);
+  assert.equal((await call(fn.gsubz, "/gsubz/data", { user: "dayo", body: { network: "mtn", phone: "08012345678", variation_code: "zzz", serviceID: "mtn_sme" } })).status, 400);
+  assert.equal((await call(fn.gsubz, "/gsubz/data", { user: "dayo", body: { network: "mtn", phone: "08012345678", variation_code: "1gb", serviceID: "glo_data" } })).status, 400);
+});
+
+console.log("\nEmail sender");
+await test("only the scheduler (with the secret) can trigger it", async () => {
+  assert.equal((await call(fn.emails, "/", { method: "POST" })).status, 401);
+  assert.equal((await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": "wrong" } })).status, 401);
+});
+await test("sends queued emails once, records failures, and retries only unsent ones", async () => {
+  await db.query(`insert into email_outbox (to_email, subject, body) values ('a@t.test','Hi A','Pay <soon> & save'), ('b@t.test','Hi B','Second')`);
+  const run = await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } });
+  assert.deepEqual(run.data, { claimed: 2, sent: 2 });
+  assert.equal(world.sentMail[0].to[0], "a@t.test");
+  assert.match(world.sentMail[0].html, /Pay &lt;soon&gt; &amp; save/);          // user text is escaped in the HTML version
+  assert.deepEqual((await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } })).data, { claimed: 0, sent: 0 });
+  world.resendOk = false;
+  await db.query(`insert into email_outbox (to_email, subject, body) values ('c@t.test','Hi C','Third')`);
+  assert.deepEqual((await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } })).data, { claimed: 1, sent: 0 });
+  assert.match((await db.query(`select last_error from email_outbox where to_email = 'c@t.test'`)).rows[0].last_error, /Resend 500/);
+});
+
+console.log(`\n${passed} passed, ${failed} failed\n`);
+process.exit(failed ? 1 : 0);

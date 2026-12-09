@@ -1,14 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
   let transactions = [];
 
@@ -89,18 +81,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadTransactions() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/transactions`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403) { window.location.href = "/home"; return; }
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_list_transactions");
       transactions = (data.transactions || []).map(t => ({
         ...t,
-        date: new Date(t.date + "Z").toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }),
+        date: new Date(t.date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }),
       }));
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       transactions = [];
     }
     renderStats();

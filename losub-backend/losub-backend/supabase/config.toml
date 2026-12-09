@@ -1,0 +1,18 @@
+# Used by the Supabase CLI. If `supabase init` complains about this file, run `supabase init` in an empty
+# folder, copy the generated config.toml over this one, and keep the [functions.*] blocks below.
+project_id = "losub"
+
+# Every function checks the caller itself (see _shared/http.ts), so the gateway JWT check is turned off.
+# This also keeps them working with Supabase's newer signing keys. The webhook and mail sender have no
+# user at all: Paystack signs the webhook, and the mail sender uses a shared secret.
+[functions.paystack-verify]
+verify_jwt = false
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.gsubz]
+verify_jwt = false
+
+[functions.send-emails]
+verify_jwt = false

@@ -1,0 +1,15 @@
+{
+  "name": "losub-backend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/db.test.mjs && node tests/functions.test.mjs",
+    "test:db": "node tests/db.test.mjs",
+    "test:functions": "node tests/functions.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "esbuild": "^0.25.0",
+    "supabase": "^3.5.0"
+  }
+}

@@ -1,14 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   // Fallback logos for plans that don't have one set in the database yet
   const LOGO_MAP = {
@@ -31,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let notifications = [];
 
   function timeAgo(isoString) {
-    const diffMs = Date.now() - new Date(isoString + "Z").getTime();
+    const diffMs = Date.now() - new Date(isoString).getTime();
     const mins = Math.floor(diffMs / 60000);
     if (mins < 1) return "just now";
     if (mins < 60) return `${mins}m ago`;
@@ -133,12 +125,35 @@ document.addEventListener("DOMContentLoaded", () => {
     updateBell();
   }
 
-  // ---------- Waitlist — no backend table for this yet, so honest empty state ----------
+  let waitlist = [];
   function renderWaitlist() {
     const list = document.getElementById("waitlistList");
     const empty = document.getElementById("waitlistEmpty");
-    list.hidden = true;
-    empty.hidden = false;
+    if (!waitlist.length) {
+      list.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+    list.hidden = false;
+    empty.hidden = true;
+    list.innerHTML = waitlist.map(item => `
+      <li class="waitlist-item">
+        <span><span class="waitlist-item__plan">${item.plan}</span><br><span class="waitlist-item__pos">Position ${item.position}</span></span>
+        <button type="button" class="dash__link" data-plan-id="${item.planId}">Leave</button>
+      </li>
+    `).join("");
+  }
+
+  async function loadWaitlist() {
+    try {
+      const data = await Losub.rpc("my_waitlist");
+      waitlist = data.waitlist || [];
+      renderWaitlist();
+    } catch (error) {
+      Losub.showError(error);
+      document.getElementById("waitlistEmpty").textContent = "Couldn't load your waitlist.";
+      document.getElementById("waitlistEmpty").hidden = false;
+    }
   }
 
   function updateBell() {
@@ -153,15 +168,28 @@ document.addEventListener("DOMContentLoaded", () => {
     renderNotifications();
     renderStats();
     try {
-      const res = await fetch(`${API_ORIGIN}/api/notifications/read-all`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("failed");
-    } catch {
+      const { error } = await Losub.client.from("notifications")
+        .update({ read: true }).eq("read", false);
+      if (error) throw error;
+    } catch (error) {
+      Losub.showError(error);
       notifications = previous;
       renderNotifications();
       renderStats();
+    }
+  });
+
+  document.getElementById("waitlistList").addEventListener("click", async event => {
+    const button = event.target.closest("[data-plan-id]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await Losub.rpc("leave_waitlist", { p_plan_id: button.dataset.planId });
+      waitlist = waitlist.filter(item => String(item.planId) !== button.dataset.planId);
+      renderWaitlist();
+    } catch (error) {
+      Losub.showError(error);
+      button.disabled = false;
     }
   });
 
@@ -172,13 +200,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------- Real data loads ----------
   async function loadGroups() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/groups/mine`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      const data = await res.json();
+      const data = await Losub.rpc("get_my_groups");
       groups = data.groups || [];
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       groups = [];
     }
     renderStats();
@@ -187,12 +212,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadWallet() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/wallet`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const data = await Losub.rpc("wallet_summary");
       walletBalance = data.balance || 0;
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       walletBalance = 0;
     }
     renderWalletBalance();
@@ -200,13 +223,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadNotifications() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/notifications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      const data = await res.json();
-      notifications = (data.notifications || []).map(n => ({ ...n, read: !!n.read }));
-    } catch {
+      const { data, error } = await Losub.client.from("notifications")
+        .select("id,text,type,link,read,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      notifications = (data || []).map(n => ({ ...n, read: !!n.read }));
+    } catch (error) {
+      Losub.showError(error);
       notifications = [];
     }
     renderNotifications();
@@ -214,18 +237,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ---------- Initial render ----------
-  loadGroups();
-  loadWallet();
-  loadNotifications();
-  renderWaitlist();
+  await Promise.all([loadGroups(), loadWallet(), loadNotifications(), loadWaitlist()]);
 
   // ---------- Greeting name ----------
-  const storedUser = localStorage.getItem("losub_user");
-  if (storedUser) {
-    try {
-      const user = JSON.parse(storedUser);
-      const nameEl = document.getElementById("userName");
-      if (nameEl) nameEl.textContent = user.fullname?.split(" ")[0] || "there";
-    } catch {}
-  }
+  const nameEl = document.getElementById("userName");
+  if (nameEl) nameEl.textContent = user.fullname?.split(" ")[0] || "there";
 });

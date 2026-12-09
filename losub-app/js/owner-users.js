@@ -1,22 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
 
-  // API_BASE_URL comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const API_BASE = API_BASE_URL;
-
-  const user = JSON.parse(localStorage.getItem("losub_user"));
-  const token = localStorage.getItem("losub_token");
-
-  // Owner-only page — anyone else gets bounced immediately.
-  if (!user || !token) {
-    window.location.href = "/login";
-    return;
-  }
-  if (user.role !== "owner") {
-    window.location.href = "/home";
-    return;
-  }
+  const user = await Losub.requireUser(["owner"]);
+  if (!user) return;
 
   const loadingEl = document.getElementById("ownerUsersLoading");
   const errorEl = document.getElementById("ownerUsersError");
@@ -113,24 +98,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     overlay.hidden = true;
 
     try {
-      const res = await fetch(`${API_BASE}/owner/users/${id}/role`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify({ role: newRole }),
-      });
+      const data = await Losub.rpc("owner_set_role", { p_user: id, p_role: newRole });
 
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showError(data.error || "Couldn't update that user's role.");
+      if (data.newRole !== newRole) {
+        showError("The user's role was not changed.");
         selectEl.value = pendingChange.previousRole;
         pendingChange = null;
         return;
@@ -143,13 +114,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       // If the owner just changed their own role away from owner, log them out.
       if (String(id) === String(user.id) && newRole !== "owner") {
-        localStorage.removeItem("losub_user");
-        localStorage.removeItem("losub_token");
-        localStorage.removeItem("losub_my_groups");
+        await Losub.signOut();
         window.location.href = "/login";
       }
-    } catch (err) {
-      showError("Network error — couldn't reach the server. Try again.");
+    } catch (error) {
+      showError(error.message || "Couldn't update that user's role.");
     }
 
     pendingChange = null;
@@ -169,29 +138,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // ---------- Initial load ----------
   try {
-    const res = await fetch(`${API_BASE}/owner/users`, {
-      headers: { "Authorization": `Bearer ${token}` },
-    });
-
-    if (res.status === 401) {
-      window.location.href = "/login";
-      return;
-    }
-    if (res.status === 403) {
-      window.location.href = "/home";
-      return;
-    }
-    if (!res.ok) {
-      throw new Error("Request failed");
-    }
-
-    const data = await res.json();
+    const data = await Losub.rpc("owner_list_users");
     allUsers = data.users || [];
 
     loadingEl.hidden = true;
     panelEl.hidden = false;
     renderUsers(allUsers);
-  } catch (err) {
+  } catch (error) {
+    Losub.showError(error);
     loadingEl.hidden = true;
     showError("Couldn't load users. Check your connection and refresh.");
   }

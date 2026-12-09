@@ -1,14 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
   let allUsers = [];
   let searchTerm = "";
@@ -103,20 +95,11 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.disabled = true;
 
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/users/${activeUser.id}/suspend`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Couldn't update that user.");
-      } else {
-        activeUser.suspended = data.suspended ? 1 : 0;
-        render();
-      }
-    } catch {
-      alert("Network error — try again.");
+      const data = await Losub.rpc("admin_toggle_suspend", { p_user: activeUser.id });
+      activeUser.suspended = data.suspended;
+      render();
+    } catch (error) {
+      alert(error.message || "Couldn't update that user.");
     }
 
     btn.disabled = false;
@@ -125,16 +108,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadUsers() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403) { window.location.href = "/home"; return; }
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_list_users");
       allUsers = data.users || [];
       render();
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("usersEmpty").hidden = false;
       document.getElementById("usersEmpty").textContent = "Couldn't load users. Refresh to try again.";
     }

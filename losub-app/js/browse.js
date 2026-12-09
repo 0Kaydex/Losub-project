@@ -1,38 +1,12 @@
- document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
-
-  // One retry + a generous timeout, so a slow/cold backend doesn't
-  // immediately surface as a false "network error" alert.
-  async function apiFetch(url, options = {}, { timeoutMs = 8000, retries = 1 } = {}) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        if (attempt === retries) throw err;
-        await new Promise(r => setTimeout(r, 500));
-      }
-    }
-  }
+ document.addEventListener("DOMContentLoaded", async () => {
+   const user = await Losub.requireUser();
+   if (!user) return;
 
   const fmt = n => `₦${n.toLocaleString()}`;
   let searchTerm = "";
   let activeCategory = "all";
-  let catalogPlans = [];   // from /api/plans — every plan that exists
-  let openGroups = [];     // from /api/groups/browse — groups with free seats
+  let catalogPlans = [];
+  let openGroups = [];
   let activePlan = null;   // plan selected in the "become manager" modal
 
   const categoryKeywords = {
@@ -173,22 +147,10 @@
     btn.textContent = "Joining…";
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/groups/${groupId}/join`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Couldn't join this group.");
-        btn.disabled = false;
-        btn.textContent = originalText;
-        return;
-      }
-
+      await Losub.rpc("join_group", { p_id: groupId });
       window.location.href = "/dashboard";
-    } catch (err) {
-      alert("Couldn't reach Losub — check your connection and try again.");
+    } catch (error) {
+      alert(error.message || "Couldn't join this group.");
       btn.disabled = false;
       btn.textContent = originalText;
     }
@@ -237,35 +199,25 @@
     btn.textContent = "Creating group…";
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/groups`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ plan_id: activePlan.id }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Couldn't create the group.");
-        btn.disabled = false;
-        btn.textContent = "Accept and continue";
-        return;
-      }
-
+      await Losub.rpc("create_group", { p_plan_id: activePlan.id });
       window.location.href = "/dashboard";
-    } catch (err) {
-      alert("Couldn't reach Losub — check your connection and try again.");
+    } catch (error) {
+      alert(error.message || "Couldn't create the group.");
       btn.disabled = false;
       btn.textContent = "Accept and continue";
     }
   });
 
   document.getElementById("declineManagerOffer").addEventListener("click", () => {
-    closeManagerModal();
-    // Waitlist has no backend table yet — this is a no-op for now.
-    window.location.href = "/dashboard";
+    if (!activePlan) return;
+    const planId = activePlan.id;
+    Losub.rpc("join_waitlist", { p_plan_id: planId })
+      .then(result => {
+        closeManagerModal();
+        alert(result.message || "You're on the waitlist.");
+        window.location.href = "/dashboard";
+      })
+      .catch(error => alert(error.message || "Couldn't join the waitlist."));
   });
 
   // ---------- FAQ accordion ----------
@@ -287,22 +239,15 @@
   // ---------- Load real data ----------
   async function loadData() {
     try {
-      const [plansRes, groupsRes] = await Promise.all([
-        apiFetch(`${API_ORIGIN}/api/plans`, { headers: { Authorization: `Bearer ${token}` } }),
-        apiFetch(`${API_ORIGIN}/api/groups/browse`, { headers: { Authorization: `Bearer ${token}` } }),
+      const [plansData, groupsData] = await Promise.all([
+        Losub.rpc("list_plans"),
+        Losub.rpc("browse_groups"),
       ]);
-
-      if (plansRes.status === 401 || groupsRes.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const plansData = await plansRes.json();
-      const groupsData = await groupsRes.json();
 
       catalogPlans = plansData.plans || [];
       openGroups = groupsData.groups || [];
-    } catch (err) {
+    } catch (error) {
+      Losub.showError(error);
       catalogPlans = [];
       openGroups = [];
     }

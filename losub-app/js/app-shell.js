@@ -1,4 +1,4 @@
-function initAppShell() {
+async function initAppShell() {
 
     const sidebar = document.getElementById("sidebar");
     const backdrop = document.getElementById("shellBackdrop");
@@ -39,15 +39,11 @@ const currentPage = currentPath === "/admin"
   });
 
   // ---------- Populate user avatar/name from session ----------
-  const storedUser = localStorage.getItem("losub_user");
-  if (storedUser) {
-    try {
-      const user = JSON.parse(storedUser);
-      const firstName = user.fullname?.split(" ")[0] || "Account";
-      const initial = (user.fullname?.charAt(0) || "?").toUpperCase();
-      document.querySelectorAll("[data-user-name]").forEach(el => el.textContent = firstName);
-      document.querySelectorAll("[data-user-initial]").forEach(el => el.textContent = initial);
-    } catch {}
-  }
+  const user = await Losub.requireUser();
+  if (!user) return;
+  const firstName = user.fullname?.split(" ")[0] || "Account";
+  const initial = (user.fullname?.charAt(0) || "?").toUpperCase();
+  document.querySelectorAll("[data-user-name]").forEach(el => el.textContent = firstName);
+  document.querySelectorAll("[data-user-initial]").forEach(el => el.textContent = initial);
 }
 window.initAppShell = initAppShell;

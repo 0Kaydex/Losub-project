@@ -1,47 +1,37 @@
 document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        const placeholder = document.getElementById("adminSidebar");
+        if (!placeholder) return;
 
-    const placeholder = document.getElementById("adminSidebar");
+        const response = await fetch("../components/admin-sidebar.html");
+        if (!response.ok) throw new Error(`Couldn't load the admin sidebar (${response.status}).`);
+        placeholder.innerHTML = await response.text();
 
-    if (!placeholder) return;
+        const user = await Losub.requireUser(["admin", "owner"]);
+        if (!user) return;
 
-    const response = await fetch("../components/admin-sidebar.html");
+        if (user.role === "owner") {
+            const divider = document.getElementById("ownerDivider");
+            if (divider) divider.style.display = "";
+            document.querySelectorAll(".owner-only").forEach(el => { el.style.display = ""; });
+        }
 
-    placeholder.innerHTML = await response.text();
+        const logoutBtn = document.getElementById("adminLogout");
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", async event => {
+                event.preventDefault();
+                try {
+                    await Losub.signOut();
+                    window.location.href = "/login";
+                } catch (error) {
+                    Losub.showError(error);
+                }
+            });
+        }
 
-    // ---- Role check + owner-only sidebar items ----
-    const user = JSON.parse(localStorage.getItem("losub_user"));
-
-    if (!user) {
-        window.location.href = "/login";
-        return;
-    }
-
-    if (user.role !== "admin" && user.role !== "owner") {
-        window.location.href = "/home";
-        return;
-    }
-
-    if (user.role === "owner") {
-    const divider = document.getElementById("ownerDivider");
-    if (divider) divider.style.display = "";
-    document.querySelectorAll(".owner-only").forEach(el => { el.style.display = ""; });
-}
-    // Fix logout — clear real storage, not just redirect
-    const logoutBtn = document.getElementById("adminLogout");
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            localStorage.removeItem("losub_user");
-            localStorage.removeItem("losub_token");
-            localStorage.removeItem("losub_my_groups");
-            window.location.href = "/login";
-        });
-    }
-    // ---- End role check ----
-
-    // Initialize the sidebar after it's in the DOM
-    if (window.initAppShell) {
-        window.initAppShell();
+        if (window.initAppShell) await window.initAppShell();
+    } catch (error) {
+        Losub.showError(error);
     }
 
 });

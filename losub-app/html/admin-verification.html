@@ -23,11 +23,9 @@
       </header>
 
       <main class="page-content">
-        <div style="background:#FEF3C7; border:1px solid #F59E0B; color:#92400E; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px;">⚠️ <strong>Preview only.</strong> This page shows placeholder data and is not yet connected to the backend. Nothing here is saved.</div>
-
         <section class="page__header">
           <h2>Manager verifications</h2>
-          <p>Review proof-of-plan submissions before approving partner offers.</p>
+          <p>Review manager identity documents submitted to Losub.</p>
         </section>
 
         <div class="verification-grid" id="verificationGrid"></div>
@@ -40,7 +38,11 @@
     <div class="modal">
       <button type="button" class="modal__close" id="verificationModalClose" aria-label="Close">&times;</button>
       <h2 id="verificationModalTitle">Reject submission</h2>
-      <p class="modal__sub" id="verificationModalSub">This manager will be notified and can resubmit.</p>
+      <p class="modal__sub" id="verificationModalSub">The manager will be notified and can submit another document.</p>
+      <label class="auth-field">
+        <span>Reason (optional)</span>
+        <textarea id="verificationNote" maxlength="500"></textarea>
+      </label>
       <div class="modal__actions">
         <button type="button" class="admin-action-btn admin-action-btn--danger" id="verificationModalConfirm">Confirm reject</button>
         <button type="button" class="admin-action-btn" id="verificationModalCancel">Cancel</button>
@@ -49,6 +51,9 @@
   </div>
 
 <script src="../js/app-shell.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script>
+<script src="../js/supabase-client.js"></script>
 <script src="../js/admin-verification.js"></script>
 <script src="../js/load-admin-sidebar.js"></script>
 </body>

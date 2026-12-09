@@ -1,15 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-  const user = JSON.parse(localStorage.getItem("losub_user") || "null");
-
-  if (!user || !token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   let currentType = "airtime";
   let currentNetwork = "mtn";
@@ -90,23 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
     list.innerHTML = '<p class="airtime-loading">Loading plans…</p>';
 
     try {
-      const res = await fetch(`${API_ORIGIN}/api/gsubz/data-plans/${encodeURIComponent(network)}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        list.innerHTML = `<p class="airtime-loading">${data.error || "Couldn't load plans."}</p>`;
-        return;
-      }
+      const data = await Losub.invoke(`gsubz/data-plans?network=${encodeURIComponent(network)}`, { method: "GET" });
 
       if (!Array.isArray(data.plans)) {
         list.innerHTML = '<p class="airtime-loading">No plans available for this network right now.</p>';
@@ -115,9 +90,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       dataPlansCache[network] = data.plans;
       renderDataPlans(data.plans);
-    } catch (err) {
-      console.error("Load data plans error:", err);
-      list.innerHTML = '<p class="airtime-loading">Couldn\'t reach the server. Check your connection and try again.</p>';
+    } catch (error) {
+      Losub.showError(error);
+      list.innerHTML = `<p class="airtime-loading">${error.message || "Couldn't load plans."}</p>`;
     }
   }
 
@@ -206,36 +181,19 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
     try {
-      const res = await fetch(`${API_ORIGIN}${currentType === "airtime" ? "/api/gsubz/airtime" : "/api/gsubz/data"}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (res.status === 401) {
-        window.location.href = "/login";
+      const data = await Losub.invoke(`gsubz/${currentType}`, { body });
+      if (data.pending) {
+        showMessage(data.error || `Purchase pending. Reference: ${data.reference}`);
         return;
       }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showMessage(data.error || "Purchase failed. Please try again.");
-        return;
-      }
-
       showMessage(data.message || "Purchase successful.", "success");
       selectedAmount = null;
       selectedDataPlan = null;
       document.getElementById("airtimeAmount").value = "";
       document.querySelectorAll(".amount-chip, .data-plan-item").forEach(c => c.classList.remove("is-active"));
       updateSummary();
-    } catch (err) {
-      console.error("Purchase error:", err);
-      showMessage("Couldn't reach the server. Check your connection and try again.");
+    } catch (error) {
+      showMessage(error.message || "Purchase failed. Please try again.");
     } finally {
       buyBtn.disabled = false;
       buyBtn.textContent = "Buy now";

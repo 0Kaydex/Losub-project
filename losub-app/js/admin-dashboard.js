@@ -1,39 +1,26 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
-
-  const comingSoon = (label) => `<li class="admin-list__meta">${label} isn't built yet — coming in a future update.</li>`;
-
-  function renderNotBuiltYet() {
-    document.getElementById("statFlaggedManagers").textContent = "—";
-    document.getElementById("statPendingVerifications").textContent = "—";
-    document.getElementById("flaggedManagersList").innerHTML = comingSoon("Manager flagging");
-    document.getElementById("pendingVerificationsList").innerHTML = comingSoon("Verification review");
-    document.getElementById("recentActionsList").innerHTML = comingSoon("Audit log");
+  function escapeHtml(value) {
+    const element = document.createElement("span");
+    element.textContent = value ?? "";
+    return element.innerHTML;
   }
 
   async function loadStats() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/stats`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403) { window.location.href = "/home"; return; }
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_stats");
       document.getElementById("statTotalUsers").textContent = (data.totalUsers ?? 0).toLocaleString();
       document.getElementById("statActiveGroups").textContent = data.activeGroups ?? 0;
-    } catch {
+      document.getElementById("statFlaggedManagers").textContent = data.closeRequests ?? 0;
+      document.getElementById("statPendingVerifications").textContent = data.pendingVerifications ?? 0;
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("statTotalUsers").textContent = "—";
       document.getElementById("statActiveGroups").textContent = "—";
+      document.getElementById("statFlaggedManagers").textContent = "—";
+      document.getElementById("statPendingVerifications").textContent = "—";
     }
   }
 
@@ -42,32 +29,81 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusClass = { active: "paid", full: "full" };
 
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/groups`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401 || res.status === 403) return;
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_list_groups");
       const recent = (data.groups || []).slice(0, 5);
       const body = document.getElementById("recentGroupsBody");
 
       body.innerHTML = recent.length
         ? recent.map(g => `
             <tr>
-              <td>${g.plan}</td>
-              <td>${g.manager}</td>
+              <td>${escapeHtml(g.plan)}</td>
+              <td>${escapeHtml(g.manager)}</td>
               <td>${g.seatsFilled}/${g.seatsTotal}</td>
               <td><span class="status-pill status-pill--${statusClass[g.status] || 'paid'}">${statusLabel[g.status] || g.status}</span></td>
             </tr>
           `).join("")
         : `<tr><td colspan="4" class="admin-list__meta">No groups yet.</td></tr>`;
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("recentGroupsBody").innerHTML =
         `<tr><td colspan="4" class="admin-list__meta">Couldn't load groups.</td></tr>`;
     }
   }
 
-  loadStats();
-  loadRecentGroups();
-  renderNotBuiltYet();
+  async function loadPendingManagers() {
+    const list = document.getElementById("flaggedManagersList");
+    try {
+      const { groups = [] } = await Losub.rpc("admin_reassignment_queue");
+      list.innerHTML = groups.length
+        ? groups.slice(0, 5).map(group => `
+            <li class="admin-list__item">
+              <span class="admin-list__name">${escapeHtml(group.outgoingManager)} · ${escapeHtml(group.plan)}</span>
+              <span class="admin-list__meta">${group.candidates.length} eligible replacement(s)</span>
+            </li>
+          `).join("")
+        : `<li class="admin-list__meta">No pending close requests.</li>`;
+    } catch (error) {
+      Losub.showError(error);
+      list.innerHTML = `<li class="admin-list__meta">Couldn't load close requests.</li>`;
+    }
+  }
+
+  async function loadPendingVerifications() {
+    const list = document.getElementById("pendingVerificationsList");
+    try {
+      const { verifications = [] } = await Losub.rpc("admin_list_verifications");
+      const pending = verifications.filter(item => item.status === "pending");
+      list.innerHTML = pending.length
+        ? pending.slice(0, 5).map(item => `
+            <li class="admin-list__item">
+              <span class="admin-list__name">${escapeHtml(item.fullname)}</span>
+              <span class="admin-list__meta">${escapeHtml(item.email)}</span>
+            </li>
+          `).join("")
+        : `<li class="admin-list__meta">No pending verifications.</li>`;
+    } catch (error) {
+      Losub.showError(error);
+      list.innerHTML = `<li class="admin-list__meta">Couldn't load verifications.</li>`;
+    }
+  }
+
+  async function loadRecentActions() {
+    const list = document.getElementById("recentActionsList");
+    try {
+      const { entries = [] } = await Losub.rpc("admin_audit_log");
+      list.innerHTML = entries.length
+        ? entries.slice(0, 5).map(entry => `
+            <li class="admin-list__item">
+              <span class="admin-list__name">${escapeHtml(entry.action)}</span>
+              <span class="admin-list__meta">${escapeHtml(entry.actor)} · ${new Date(entry.date).toLocaleString("en-NG")}</span>
+            </li>
+          `).join("")
+        : `<li class="admin-list__meta">No admin actions yet.</li>`;
+    } catch (error) {
+      Losub.showError(error);
+      list.innerHTML = `<li class="admin-list__meta">Couldn't load recent actions.</li>`;
+    }
+  }
+
+  await Promise.all([loadStats(), loadRecentGroups(), loadPendingManagers(), loadPendingVerifications(), loadRecentActions()]);
 });

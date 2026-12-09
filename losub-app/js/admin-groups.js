@@ -1,31 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
-
-  // One retry + timeout, so a slow/cold backend doesn't read as broken.
-  async function apiFetch(url, options = {}, { timeoutMs = 8000, retries = 1 } = {}) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        if (attempt === retries) throw err;
-        await new Promise(r => setTimeout(r, 500));
-      }
-    }
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
   const highlightId = new URLSearchParams(window.location.search).get("highlight");
 
@@ -129,20 +104,11 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.disabled = true;
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/groups/${pendingDeleteId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Couldn't close that group.");
-      } else {
-        allGroups = allGroups.filter(g => String(g.id) !== String(pendingDeleteId));
-        render();
-      }
-    } catch {
-      alert("Couldn't reach Losub — check your connection and try again.");
+      await Losub.rpc("admin_close_group", { p_id: pendingDeleteId });
+      allGroups = allGroups.filter(g => String(g.id) !== String(pendingDeleteId));
+      render();
+    } catch (error) {
+      alert(error.message || "Couldn't close that group.");
     }
 
     btn.disabled = false;
@@ -151,16 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadGroups() {
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/admin/groups`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403) { window.location.href = "/home"; return; }
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_list_groups");
       allGroups = data.groups || [];
       render();
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("groupsEmpty").hidden = false;
       document.getElementById("groupsEmpty").textContent = "Couldn't load groups. Refresh to try again.";
     }

@@ -1,3 +1,6 @@
 .env
 .vercel
 .env*
+**/.temp/
+**/node_modules/
+**/*production-backup*.db

@@ -1,15 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-  const user = JSON.parse(localStorage.getItem("losub_user") || "null");
-
-  if (!user || !token) {
-    window.location.href = "/login";
-    return;
-  }
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   const fullnameInput = document.getElementById("fullname");
   const emailInput = document.getElementById("email");
@@ -21,14 +12,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const profileEmail = document.getElementById("profileEmail");
   const newPasswordInput = document.getElementById("newPassword");
   const passwordHint = document.getElementById("passwordHint");
+  const verificationStatus = document.getElementById("verificationStatus");
+  const verificationForm = document.getElementById("verificationForm");
+  const verificationFile = document.getElementById("verificationFile");
+  const verificationMessage = document.getElementById("verificationMessage");
 
   function initials(name) {
-    return name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(part => part[0].toUpperCase())
-      .join("");
+    return name.split(" ").filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("");
   }
 
   function renderProfileSummary() {
@@ -44,169 +34,185 @@ document.addEventListener("DOMContentLoaded", async () => {
     el.className = `auth-message auth-message--${type}`;
   }
 
-  // Initial fill
-  fullnameInput.value = user.fullname;
-  emailInput.value = user.email;
+  fullnameInput.value = user.fullname || "";
+  emailInput.value = user.email || "";
   renderProfileSummary();
 
-  // ---------- Real groups, from the backend, not localStorage ----------
   const roleSummary = document.getElementById("roleSummary");
   if (roleSummary) {
-    roleSummary.innerHTML = `<span class="role-chip">Loading…</span>`;
-
     try {
-      const res = await fetch(`${API_ORIGIN}/api/groups/mine`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-
-      const data = await res.json();
+      const data = await Losub.rpc("get_my_groups");
       const groups = data.groups || [];
-
       roleSummary.innerHTML = groups.length
-        ? groups.map(g => `
-            <span class="role-chip ${g.role === 'manager' ? 'role-chip--manager' : ''}">
-              ${g.plan} · ${g.role === 'manager' ? 'Manager' : 'Member'}
+        ? groups.map(group => `
+            <span class="role-chip ${group.role === "manager" ? "role-chip--manager" : ""}">
+              ${group.plan} · ${group.role === "manager" ? "Manager" : "Member"}
             </span>
           `).join("")
-        : `<span class="role-chip">${user.role || 'member'}</span>`;
-    } catch {
-      roleSummary.innerHTML = `<span class="role-chip">${user.role || 'member'}</span>`;
+        : `<span class="role-chip">${user.role || "member"}</span>`;
+    } catch (error) {
+      Losub.showError(error);
+      roleSummary.innerHTML = `<span class="role-chip">${user.role || "member"}</span>`;
     }
+
+    async function loadVerification() {
+      try {
+        const status = await Losub.rpc("my_verification");
+        const labels = {
+          none: "No document submitted.",
+          pending: "Your document is waiting for review.",
+          approved: "Your identity is verified.",
+          rejected: `Your submission was not approved.${status.note ? ` ${status.note}` : ""}`,
+        };
+        verificationStatus.textContent = labels[status.status] || "Verification status unavailable.";
+        verificationForm.hidden = status.status === "pending" || status.status === "approved";
+      } catch (error) {
+        verificationStatus.textContent = "Couldn't load your verification status.";
+        Losub.showError(error);
+      }
+    }
+
+    verificationForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const file = verificationFile.files[0];
+      if (!file) return;
+      if (!["application/pdf", "image/png", "image/jpeg"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+        verificationMessage.textContent = "Choose a PDF, PNG, or JPEG file no larger than 10 MB.";
+        verificationMessage.className = "auth-message auth-message--error";
+        verificationMessage.hidden = false;
+        return;
+      }
+
+      const submit = verificationForm.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        const safeName = file.name.replace(/[^\w.-]/g, "_");
+        const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+        const { error } = await Losub.client.storage.from("verification-docs").upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+        if (error) throw error;
+        const result = await Losub.rpc("submit_verification", { p_doc_path: path });
+        verificationMessage.textContent = result.message;
+        verificationMessage.className = "auth-message auth-message--success";
+        verificationMessage.hidden = false;
+        verificationForm.reset();
+        await loadVerification();
+      } catch (error) {
+        verificationMessage.textContent = error.message || "Couldn't submit your document.";
+        verificationMessage.className = "auth-message auth-message--error";
+        verificationMessage.hidden = false;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    await loadVerification();
   }
 
-  // Enable "Save changes" only once something actually changed
   function checkDirty() {
-    const dirty = fullnameInput.value.trim() !== user.fullname
-      || emailInput.value.trim() !== user.email;
-    profileSubmit.disabled = !dirty;
+    profileSubmit.disabled = fullnameInput.value.trim() === user.fullname
+      && emailInput.value.trim().toLowerCase() === user.email.toLowerCase();
   }
   fullnameInput.addEventListener("input", () => { checkDirty(); renderProfileSummary(); });
   emailInput.addEventListener("input", () => { checkDirty(); renderProfileSummary(); });
 
-  document.getElementById("profileForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  document.getElementById("profileForm").addEventListener("submit", async event => {
+    event.preventDefault();
     profileSubmit.disabled = true;
-
     const fullname = fullnameInput.value.trim();
     const email = emailInput.value.trim();
+    const emailChanged = email.toLowerCase() !== user.email.toLowerCase();
 
     try {
-      const res = await fetch(`${API_ORIGIN}/api/auth/me`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ fullname, email }),
-      });
-
-      if (res.status === 401) { window.location.href = "/login"; return; }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showMessage(profileMessage, data.error || "Couldn't update profile.", "error");
-        profileSubmit.disabled = false;
-        return;
+      if (emailChanged) {
+        const { error } = await Losub.client.auth.updateUser({ email });
+        if (error) throw error;
       }
 
-      user.fullname = data.user.fullname;
-      user.email = data.user.email;
-      localStorage.setItem("losub_user", JSON.stringify(user));
+      const { error } = await Losub.client
+        .from("profiles")
+        .update({ full_name: fullname })
+        .eq("id", user.id);
+      if (error) throw error;
 
-      const emailChanged = data.user.email_verified === 0;
+      user.fullname = fullname;
+      const refreshedUser = await Losub.currentUser();
+      if (refreshedUser) Object.assign(user, refreshedUser);
+      profileEmail.value = user.email;
+      checkDirty();
       showMessage(
         profileMessage,
         emailChanged
-          ? "Profile updated. Please re-verify your new email address."
+          ? "Profile name saved. Follow the confirmation instructions sent by Supabase to change your email."
           : "Profile updated successfully.",
         "success"
       );
-    } catch {
-      showMessage(profileMessage, "Couldn't reach the server. Please try again.", "error");
+    } catch (error) {
+      showMessage(profileMessage, error.message || "Couldn't update your profile.", "error");
       profileSubmit.disabled = false;
     }
   });
 
-  // Simple password strength feedback
   newPasswordInput.addEventListener("input", () => {
-    const val = newPasswordInput.value;
+    const value = newPasswordInput.value;
     let label = "Too short";
-    if (val.length >= 12 && /\d/.test(val) && /[A-Z]/.test(val)) {
+    if (value.length >= 12 && /\d/.test(value) && /[A-Z]/.test(value)) {
       label = "Strong";
-    } else if (val.length >= 8) {
+    } else if (value.length >= 8) {
       label = "Okay — add numbers or capitals for more strength";
     }
-    passwordHint.textContent = val ? `Strength: ${label}` : "Strength: —";
+    passwordHint.textContent = value ? `Strength: ${label}` : "Strength: —";
   });
 
-  document.getElementById("passwordForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  document.getElementById("passwordForm").addEventListener("submit", async event => {
+    event.preventDefault();
     const currentPassword = document.getElementById("currentPassword").value;
     const newPassword = newPasswordInput.value;
-
     if (newPassword.length < 8) {
       showMessage(passwordMessage, "New password must be at least 8 characters.", "error");
       return;
     }
-
-    const submitBtn = e.target.querySelector('[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
+    const submitBtn = event.target.querySelector('[type="submit"]');
+    submitBtn.disabled = true;
 
     try {
-      const res = await fetch(`${API_ORIGIN}/api/auth/me/password`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ currentPassword, newPassword }),
+      const { error: verifyError } = await Losub.client.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
       });
-
-      if (res.status === 401) { window.location.href = "/login"; return; }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showMessage(passwordMessage, data.error || "Couldn't update password.", "error");
-        if (submitBtn) submitBtn.disabled = false;
-        return;
-      }
-
-      e.target.reset();
+      if (verifyError) throw verifyError;
+      const { error } = await Losub.client.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      event.target.reset();
       passwordHint.textContent = "Strength: —";
       showMessage(passwordMessage, "Password updated successfully.", "success");
-    } catch {
-      showMessage(passwordMessage, "Couldn't reach the server. Please try again.", "error");
+    } catch (error) {
+      showMessage(passwordMessage, error.message || "Couldn't update your password.", "error");
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      submitBtn.disabled = false;
     }
   });
 
-  // Password show/hide toggle
-  function setupPasswordToggles() {
-    document.querySelectorAll(".auth-password-toggle").forEach(btn => {
-      const input = btn.closest(".auth-password-wrap").querySelector("input");
-      const eyeIcon = btn.querySelector(".icon-eye");
-      const eyeOffIcon = btn.querySelector(".icon-eye-off");
-
-      btn.addEventListener("click", () => {
-        const isHidden = input.type === "password";
-        input.type = isHidden ? "text" : "password";
-        eyeIcon.classList.toggle("is-visible", isHidden);
-        eyeOffIcon.classList.toggle("is-visible", !isHidden);
-        btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
-      });
+  document.querySelectorAll(".auth-password-toggle").forEach(btn => {
+    const input = btn.closest(".auth-password-wrap").querySelector("input");
+    const eyeIcon = btn.querySelector(".icon-eye");
+    const eyeOffIcon = btn.querySelector(".icon-eye-off");
+    btn.addEventListener("click", () => {
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      eyeIcon.classList.toggle("is-visible", isHidden);
+      eyeOffIcon.classList.toggle("is-visible", !isHidden);
+      btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
     });
-  }
-  setupPasswordToggles();
+  });
 
-  // Logout — clears real session data, matches the fix already applied elsewhere
-  document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("losub_user");
-    localStorage.removeItem("losub_token");
-    localStorage.removeItem("losub_my_groups");
-    window.location.href = "/home";
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try {
+      await Losub.signOut();
+      window.location.href = "/home";
+    } catch (error) {
+      Losub.showError(error);
+    }
   });
 });

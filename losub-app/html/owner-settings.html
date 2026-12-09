@@ -57,6 +57,13 @@
 
         </div>
 
+        <section class="panel">
+          <div class="section-header"><h2>Application settings</h2></div>
+          <p class="owner-plan-hint">Changes affect billing and account behavior across the platform.</p>
+          <div id="ownerSettingsList" class="admin-list"></div>
+          <p id="ownerSettingsMessage" class="auth-message" hidden></p>
+        </section>
+
         <section class="panel owner-more-panel">
           <div class="section-header"><h2 id="planFormTitle">Add a plan</h2></div>
           <p class="owner-plan-hint" id="planFormHint">Add a subscription plan to the catalog. Once added, anyone can start a group for it from Browse plans.</p>
@@ -119,7 +126,9 @@
   </div>
 
 <script src="../js/app-shell.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/config.js"></script>
+<script src="../js/supabase-client.js"></script>
 <script src="../js/owner-settings.js"></script>
 <script src="../js/load-admin-sidebar.js"></script>
 </body>

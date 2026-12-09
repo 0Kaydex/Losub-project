@@ -1,20 +1,12 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   const ICON_MAP = { wallet: "💳", group: "👥", group_link: "🔗", group_message: "💬", general: "🔔" };
   const LABEL_MAP = { wallet: "Wallet", group: "Group", group_link: "Access link", group_message: "Message", general: "Losub" };
 
   function timeAgo(isoString) {
-    const diffMs = Date.now() - new Date(isoString + "Z").getTime();
+    const diffMs = Date.now() - new Date(isoString).getTime();
     const mins = Math.floor(diffMs / 60000);
     if (mins < 1) return "just now";
     if (mins < 60) return `${mins}m ago`;
@@ -61,13 +53,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadNotifications() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/notifications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      const data = await res.json();
-      notifications = (data.notifications || []).map(n => ({ ...n, read: !!n.read }));
-    } catch {
+      const { data, error } = await Losub.client.from("notifications")
+        .select("id,text,type,link,read,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      notifications = (data || []).map(n => ({ ...n, read: !!n.read }));
+    } catch (error) {
+      Losub.showError(error);
       notifications = [];
     }
     render();
@@ -91,12 +83,11 @@ document.addEventListener("DOMContentLoaded", () => {
     n.read = true;
     render();
     try {
-      const res = await fetch(`${API_ORIGIN}/api/notifications/${n.id}/read`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("failed");
-    } catch {
+      const { error } = await Losub.client.from("notifications")
+        .update({ read: true }).eq("id", n.id).eq("read", false);
+      if (error) throw error;
+    } catch (error) {
+      Losub.showError(error);
       n.read = false;
       render();
     }
@@ -107,12 +98,11 @@ document.addEventListener("DOMContentLoaded", () => {
     notifications.forEach(n => n.read = true);
     render();
     try {
-      const res = await fetch(`${API_ORIGIN}/api/notifications/read-all`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("failed");
-    } catch {
+      const { error } = await Losub.client.from("notifications")
+        .update({ read: true }).eq("read", false);
+      if (error) throw error;
+    } catch (error) {
+      Losub.showError(error);
       notifications = previous;
       render();
     }

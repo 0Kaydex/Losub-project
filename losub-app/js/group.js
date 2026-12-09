@@ -1,14 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   const params = new URLSearchParams(window.location.search);
   const groupId = params.get("id");
@@ -27,11 +19,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const list = document.getElementById("groupNotifList");
     const empty = document.getElementById("groupNotifEmpty");
     try {
-      const notifRes = await fetch(`${API_ORIGIN}/api/notifications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const notifData = await notifRes.json();
-      const recent = (notifData.notifications || []).slice(0, 3);
+      const { data, error } = await Losub.client.from("notifications")
+        .select("id,text,type,link,read,created_at")
+        .order("created_at", { ascending: false }).limit(3);
+      if (error) throw error;
+      const recent = data || [];
 
       if (!recent.length) {
         list.hidden = true;
@@ -48,24 +40,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
         </li>
       `).join("");
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       list.hidden = true;
       empty.hidden = false;
     }
   }
 
   try {
-    const res = await fetch(`${API_ORIGIN}/api/groups/${groupId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (res.status === 401) { window.location.href = "/login"; return; }
-    if (!res.ok) {
-      document.getElementById("planName").textContent = "Group not found";
-      return;
-    }
-
-    const g = await res.json();
+    const g = await Losub.rpc("get_group", { p_id: groupId });
 
     document.getElementById("planDot").style.background = g.color || "#6B7280";
     document.getElementById("planName").textContent = g.plan;
@@ -105,28 +88,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         leaveBtn.textContent = "Leaving…";
 
         try {
-          const leaveRes = await fetch(`${API_ORIGIN}/api/groups/${groupId}/leave`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await leaveRes.json();
-
-          if (!leaveRes.ok) {
-            alert(data.error || "Couldn't leave the group.");
-            leaveBtn.disabled = false;
-            leaveBtn.textContent = "Leave this group";
-            return;
-          }
-
+          await Losub.rpc("leave_group", { p_id: groupId });
           window.location.href = "/dashboard";
-        } catch {
-          alert("Couldn't reach Losub — check your connection and try again.");
+        } catch (error) {
+          alert(error.message || "Couldn't leave the group.");
           leaveBtn.disabled = false;
           leaveBtn.textContent = "Leave this group";
         }
       });
     }
-  } catch (err) {
+  } catch (error) {
+    Losub.showError(error);
     document.getElementById("planName").textContent = "Couldn't load this group";
   }
 });

@@ -78,8 +78,22 @@
           <section class=" panel">
               <div id="roleSummary" class="role-summary"></div>
           </section>
-         
-          
+
+          <section class="panel">
+            <div class="section-header">
+              <h2>Manager identity verification</h2>
+              <p class="section-header__sub">Submit an identity document if verification is required to manage a group.</p>
+            </div>
+            <p id="verificationStatus" role="status">Loading status…</p>
+            <div id="verificationMessage" class="auth-message" hidden></div>
+            <form id="verificationForm">
+              <label class="auth-field">
+                <span>Identity document (PDF, PNG, or JPEG; max 10 MB)</span>
+                <input type="file" id="verificationFile" accept="application/pdf,image/png,image/jpeg" required />
+              </label>
+              <button type="submit" class="auth-submit" id="verificationSubmit">Submit for review</button>
+            </form>
+          </section>
 
           <section class="panel">
             <div class="section-header">
@@ -112,7 +126,9 @@
   </div>
 
   <script src="../js/app-shell.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
+  <script src="../js/supabase-client.js"></script>
   <script src="../js/account.js"></script>
   <script src="../js/load-user-sidebar.js"></script>
 </body>

@@ -1,14 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+  const user = await Losub.requireUser();
+  if (!user) return;
 
   const params = new URLSearchParams(window.location.search);
   const groupId = params.get("id");
@@ -16,24 +8,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!groupId) {
     window.location.href = "/dashboard";
     return;
-  }
-
-  // One retry + a generous timeout, so a slow/cold backend doesn't
-  // immediately surface as a false "network error" toast.
-  async function apiFetch(url, options = {}, { timeoutMs = 8000, retries = 1 } = {}) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        if (attempt === retries) throw err;
-        await new Promise(r => setTimeout(r, 500));
-      }
-    }
   }
 
   const fmt = n => `₦${n.toLocaleString()}`;
@@ -83,7 +57,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <span class="seat-card__avatar">${initials(m.fullname)}</span>
         <div class="seat-card__body">
           <div class="seat-card__name">${m.fullname}</div>
-          <div class="seat-card__meta">Joined ${new Date(m.joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })} · ${m.email}</div>
+          <div class="seat-card__meta">Joined ${new Date(m.joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
           <span class="seat-card__status seat-card__status--active">${m.payment_status === "paid" ? "Active" : m.payment_status}</span>
         </div>
         ${m.role === "manager" ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}
@@ -132,25 +106,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     submitBtn.textContent = "Sending…";
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/groups/${groupId}/access-link`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ link }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Couldn't send the link.");
-      } else {
-        group.accessLink = data.accessLink;
-        renderAccessLink();
-        showToast(data.message);
-      }
-    } catch {
-      showToast("Couldn't reach Losub — check your connection and try again.");
+      const data = await Losub.rpc("set_access_link", { p_id: groupId, p_link: link });
+      group.accessLink = data.accessLink;
+      renderAccessLink();
+      showToast(data.message);
+    } catch (error) {
+      showToast(error.message || "Couldn't send the link.");
     }
 
     submitBtn.disabled = false;
@@ -230,23 +191,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.disabled = true;
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/groups/${groupId}/members/${pendingRemoveId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Couldn't remove that member.");
-      } else {
-        const removed = members.find(m => String(m.user_id) === pendingRemoveId);
-        members = members.filter(m => String(m.user_id) !== pendingRemoveId);
-        renderSummary();
-        renderSeats();
-        showToast(`${removed.fullname} was removed from the group`);
-      }
-    } catch {
-      showToast("Couldn't reach Losub — check your connection and try again.");
+      await Losub.rpc("remove_member", { p_id: groupId, p_user: pendingRemoveId });
+      const removed = members.find(m => String(m.user_id) === pendingRemoveId);
+      members = members.filter(m => String(m.user_id) !== pendingRemoveId);
+      renderSummary();
+      renderSeats();
+      showToast(`${removed.fullname} was removed from the group`);
+    } catch (error) {
+      showToast(error.message || "Couldn't remove that member.");
     }
 
     btn.disabled = false;
@@ -256,30 +208,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Initial load ----------
   async function loadGroup() {
     try {
-      const [groupRes, membersRes] = await Promise.all([
-        apiFetch(`${API_ORIGIN}/api/groups/${groupId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        apiFetch(`${API_ORIGIN}/api/groups/${groupId}/members`, { headers: { Authorization: `Bearer ${token}` } }),
+      const [groupData, membersData] = await Promise.all([
+        Losub.rpc("get_group", { p_id: groupId }),
+        Losub.rpc("get_group_members", { p_id: groupId }),
       ]);
-
-      if (groupRes.status === 401 || membersRes.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-      if (groupRes.status === 403 || membersRes.status === 403) {
-        showToast("You don't manage this group.");
-        setTimeout(() => window.location.href = "/dashboard", 1500);
-        return;
-      }
-
-      group = await groupRes.json();
-      const membersData = await membersRes.json();
+      group = groupData;
       members = membersData.members || [];
 
       renderSummary();
       renderSeats();
       renderAccessLink();
       renderDangerZone();
-    } catch (err) {
+    } catch (error) {
+      Losub.showError(error);
       showToast("Couldn't load this group. Refresh to try again.");
     }
   }
@@ -323,24 +264,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.disabled = true;
 
     try {
-      const res = await apiFetch(`${API_ORIGIN}/api/groups/${groupId}/exit-request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ reason }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Couldn't send the request.");
-      } else {
-        group.exitRequested = true;
-        group.exitReason = reason || null;
-        renderDangerZone();
-        closeExitModal();
-        showToast(data.message);
-      }
-    } catch {
-      showToast("Couldn't reach Losub — check your connection and try again.");
+      const data = await Losub.rpc("request_group_close", { p_id: groupId, p_reason: reason || null });
+      group.exitRequested = true;
+      group.exitReason = reason || null;
+      renderDangerZone();
+      closeExitModal();
+      showToast(data.message);
+    } catch (error) {
+      showToast(error.message || "Couldn't send the request.");
     }
 
     btn.disabled = false;

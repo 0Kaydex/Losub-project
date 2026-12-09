@@ -1,14 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Losub.requireUser(["admin", "owner"]);
+  if (!user) return;
 
   const ACTION_LABEL = {
     "user.suspend": "Suspended account",
@@ -22,8 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentType = "all";
 
   function formatTime(isoString) {
-    // created_at is stored as UTC "YYYY-MM-DD HH:MM:SS" (SQLite datetime('now'))
-    const d = new Date(isoString.replace(" ", "T") + "Z");
+    const d = new Date(isoString);
     return d.toLocaleString("en-NG", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   }
 
@@ -61,17 +52,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadAuditLog() {
     try {
-      const res = await fetch(`${API_ORIGIN}/api/admin/audit-log`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403) { window.location.href = "/home"; return; }
-      if (!res.ok) throw new Error("Request failed");
-
-      const data = await res.json();
+      const data = await Losub.rpc("admin_audit_log");
       logEntries = data.entries || [];
       render();
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       document.getElementById("auditEmpty").hidden = false;
       document.getElementById("auditEmpty").textContent = "Couldn't load the audit log. Refresh to try again.";
       document.getElementById("auditTableBody").closest("table").hidden = true;

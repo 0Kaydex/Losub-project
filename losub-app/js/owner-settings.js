@@ -1,26 +1,14 @@
 document.addEventListener("DOMContentLoaded", async () => {
 
-  // API_BASE_URL comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const API_BASE = API_BASE_URL;
-
-  const user = JSON.parse(localStorage.getItem("losub_user"));
-  const token = localStorage.getItem("losub_token");
-
-  if (!user || !token) {
-    window.location.href = "/login";
-    return;
-  }
-  if (user.role !== "owner") {
-    window.location.href = "/home";
-    return;
-  }
+  const user = await Losub.requireUser(["owner"]);
+  if (!user) return;
 
   const healthDot = document.getElementById("healthDot");
   const healthText = document.getElementById("healthText");
   const healthMeta = document.getElementById("healthMeta");
   const accountInfoList = document.getElementById("accountInfoList");
+  const ownerSettingsList = document.getElementById("ownerSettingsList");
+  const ownerSettingsMessage = document.getElementById("ownerSettingsMessage");
 
   // ---------- Account info (from local session, always available) ----------
   accountInfoList.innerHTML = `
@@ -29,23 +17,73 @@ document.addEventListener("DOMContentLoaded", async () => {
     <li><div class="admin-list__name">Role</div><div class="admin-list__meta">${user.role}</div></li>
   `;
 
-  // ---------- Backend health check ----------
+  // ---------- Supabase health check ----------
   try {
     const started = performance.now();
-    const res = await fetch(`${API_BASE}/health`);
+    const settingsData = await Losub.rpc("owner_get_settings");
     const elapsed = Math.round(performance.now() - started);
-
-    if (!res.ok) throw new Error("Bad status");
-    const data = await res.json();
-
     healthDot.classList.add("owner-status-dot--ok");
-    healthText.textContent = data.message || "Backend is running.";
+    healthText.textContent = "Supabase is connected.";
     healthMeta.textContent = `Responded in ${elapsed}ms.`;
-  } catch (err) {
+    renderSettings(settingsData.settings || []);
+  } catch (error) {
     healthDot.classList.add("owner-status-dot--error");
-    healthText.textContent = "Backend unreachable.";
-    healthMeta.textContent = "Couldn't reach /api/health — check the deployment.";
+    healthText.textContent = "Supabase is unreachable.";
+    healthMeta.textContent = error.message || "Check the project URL, key, and deployment.";
+    ownerSettingsList.textContent = error.message || "Couldn't load application settings.";
   }
+
+  const settingLabels = {
+    funding_fee_kobo: "Wallet funding fee (kobo)",
+    min_funding_kobo: "Minimum wallet funding (kobo)",
+    min_airtime_kobo: "Minimum airtime purchase (kobo)",
+    manager_charge_percent: "Manager charge (percent)",
+    billing_cycle_days: "Billing cycle (days)",
+    message_ttl_hours: "Message lifetime (hours)",
+    require_manager_verification: "Require manager verification",
+  };
+
+  function renderSettings(settings) {
+    ownerSettingsList.innerHTML = settings.map(setting => `
+      <form class="owner-setting-row" data-key="${setting.key}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <label class="auth-field" style="flex:1;min-width:220px;">
+          <span>${settingLabels[setting.key] || setting.key}</span>
+          ${setting.key === "require_manager_verification"
+            ? `<select name="value"><option value="0" ${setting.value === 0 ? "selected" : ""}>Off</option><option value="1" ${setting.value === 1 ? "selected" : ""}>On</option></select>`
+            : `<input name="value" type="number" min="0" step="1" value="${setting.value}" required />`}
+        </label>
+        <span class="owner-plan-hint">${setting.description}</span>
+        <button type="submit" class="admin-action-btn">Save</button>
+      </form>
+    `).join("");
+  }
+
+  ownerSettingsList.addEventListener("submit", async event => {
+    const form = event.target.closest("form[data-key]");
+    if (!form) return;
+    event.preventDefault();
+    const value = Number(form.elements.value.value);
+    if (!Number.isSafeInteger(value) || value < 0) {
+      ownerSettingsMessage.textContent = "Enter a valid non-negative whole number.";
+      ownerSettingsMessage.className = "auth-message auth-message--error";
+      ownerSettingsMessage.hidden = false;
+      return;
+    }
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const result = await Losub.rpc("owner_update_setting", { p_key: form.dataset.key, p_value: value });
+      ownerSettingsMessage.textContent = result.message || "Setting updated.";
+      ownerSettingsMessage.className = "auth-message auth-message--success";
+      ownerSettingsMessage.hidden = false;
+    } catch (error) {
+      ownerSettingsMessage.textContent = error.message || "Couldn't update the setting.";
+      ownerSettingsMessage.className = "auth-message auth-message--error";
+      ownerSettingsMessage.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   // ---------- Plan catalog ----------
   const existingPlansList = document.getElementById("existingPlansList");
@@ -104,10 +142,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function loadPlans() {
     try {
-      const res = await fetch(`${API_BASE}/plans`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const data = await Losub.rpc("list_plans");
       cachedPlans = data.plans || [];
 
       if (!cachedPlans.length) {
@@ -123,7 +158,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const marginLine = p.margin != null
           ? ` · <strong>₦${p.margin.toLocaleString()}/mo margin</strong>`
           : "";
-        const canEdit = user.role === "admin" || (p.owner_id != null && p.owner_id === user.id);
+        const canEdit = true;
         const ownerTag = p.owner_id == null
           ? ` · <span style="font-size:11px;color:var(--ink-soft);">(Legacy plan)</span>`
           : (p.owner_id === user.id
@@ -156,7 +191,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       existingPlansList.querySelectorAll(".owner-delete-plan-btn").forEach(btn => {
         btn.addEventListener("click", () => confirmDeletePlan(btn.dataset.id, btn.dataset.name));
       });
-    } catch {
+    } catch (error) {
+      Losub.showError(error);
       existingPlansEmpty.hidden = false;
     }
   }
@@ -209,32 +245,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     addPlanSubmit.textContent = editingPlanId ? "Saving…" : "Adding…";
 
     try {
-      const endpoint = editingPlanId ? `${API_BASE}/plans/${editingPlanId}` : `${API_BASE}/plans`;
-      const method = editingPlanId ? "PATCH" : "POST";
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ name, solo_price, price_per_seat, family_price, default_seats, logo, color }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        addPlanMessage.textContent = data.error || (editingPlanId ? "Couldn't update that plan." : "Couldn't add that plan.");
-        addPlanMessage.className = "auth-message auth-message--error";
-        addPlanMessage.hidden = false;
-      } else {
-        addPlanMessage.textContent = data.message || (editingPlanId ? "Plan updated." : "Plan added.");
-        addPlanMessage.className = "auth-message auth-message--success";
-        addPlanMessage.hidden = false;
-        resetPlanForm();
-        loadPlans();
-      }
-    } catch {
-      addPlanMessage.textContent = "Couldn't reach Losub — check your connection and try again.";
+      const plan = { name, solo_price, price_per_seat, family_price, default_seats, logo, color };
+      const data = editingPlanId
+      ? await Losub.rpc("admin_update_plan", { p_id: editingPlanId, p: plan })
+      : await Losub.rpc("admin_create_plan", { p: plan });
+      addPlanMessage.textContent = data.message || (editingPlanId ? "Plan updated." : "Plan added.");
+      addPlanMessage.className = "auth-message auth-message--success";
+      addPlanMessage.hidden = false;
+      resetPlanForm();
+      await loadPlans();
+    } catch (error) {
+      addPlanMessage.textContent = error.message || "Couldn't save the plan.";
       addPlanMessage.className = "auth-message auth-message--error";
       addPlanMessage.hidden = false;
     }
@@ -251,25 +272,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!confirm(`Delete "${name}" from the plan catalog? This can't be undone.`)) return;
 
     try {
-      const res = await fetch(`${API_BASE}/plans/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        addPlanMessage.textContent = data.error || "Couldn't delete that plan.";
-        addPlanMessage.className = "auth-message auth-message--error";
-        addPlanMessage.hidden = false;
-        return;
-      }
+      await Losub.rpc("owner_delete_plan", { p_id: id, p_force: false });
 
       if (editingPlanId && String(editingPlanId) === String(id)) {
         resetPlanForm();
       }
-      loadPlans();
-    } catch {
-      addPlanMessage.textContent = "Couldn't reach Losub — check your connection and try again.";
+      await loadPlans();
+    } catch (error) {
+      addPlanMessage.textContent = error.message || "Couldn't delete that plan.";
       addPlanMessage.className = "auth-message auth-message--error";
       addPlanMessage.hidden = false;
     }

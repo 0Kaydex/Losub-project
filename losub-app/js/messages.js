@@ -1,40 +1,11 @@
 document.addEventListener("DOMContentLoaded", async () => {
-
-  // API_ORIGIN comes from js/config.js (must be loaded before this file) —
-  // it resolves to your local backend automatically when running on
-  // localhost/127.0.0.1, and to production otherwise.
-  const token = localStorage.getItem("losub_token");
-
-  if (!token) {
-    window.location.href = "/login";
-    return;
-  }
-
-  let currentUser = null;
-  try { currentUser = JSON.parse(localStorage.getItem("losub_user") || "null"); } catch {}
-  const myId = currentUser?.id ?? null;
+  const currentUser = await Losub.requireUser();
+  if (!currentUser) return;
+  const myId = currentUser.id;
 
   const params = new URLSearchParams(window.location.search);
   const groupId = params.get("id") || params.get("group");
   let activeThread = params.get("thread") === "support" ? "support" : "group";
-
-  // ---------- Small fetch helper: one retry + timeout, so a slow/cold
-  // backend doesn't immediately surface as "network error" ----------
-  async function apiFetch(path, options = {}, { timeoutMs = 8000, retries = 1 } = {}) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(`${API_ORIGIN}${path}`, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        if (attempt === retries) throw err;
-        await new Promise(r => setTimeout(r, 500));
-      }
-    }
-  }
 
   function fmt(n) { return `₦${n.toLocaleString()}`; }
 
@@ -48,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function timeLabel(isoString) {
-    const d = new Date(isoString + "Z");
+    const d = new Date(isoString);
     const diffMs = Date.now() - d.getTime();
     const mins = Math.floor(diffMs / 60000);
     if (mins < 1) return "just now";
@@ -73,9 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const empty = document.getElementById("msgGroupEmpty");
 
     try {
-      const res = await apiFetch(`/api/groups/mine`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      const data = await res.json();
+      const data = await Losub.rpc("get_my_groups");
       const groups = data.groups || [];
 
       if (!groups.length) {
@@ -102,8 +71,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           window.location.href = `/messages?group=${card.dataset.id}`;
         });
       });
-    } catch {
-      showToast("Couldn't reach Losub — check your connection and try again.");
+    } catch (error) {
+      showToast(error.message || "Couldn't load your groups.");
+      Losub.showError(error);
       list.hidden = true;
       empty.hidden = false;
       empty.textContent = "Couldn't load your groups. Refresh to try again.";
@@ -121,14 +91,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("inboxView").hidden = false;
 
     try {
-      const res = await apiFetch(`/api/groups/${groupId}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (res.status === 403 || res.status === 404) {
-        showToast("You don't have access to that group's inbox.");
-        setTimeout(() => window.location.href = "/messages", 1200);
-        return;
-      }
-      const group = await res.json();
+      const group = await Losub.rpc("get_group", { p_id: groupId });
       isManager = group.yourRole === "manager";
 
       document.getElementById("inboxGroupName").textContent = `${group.plan} inbox`;
@@ -136,8 +99,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (activeThread === "support" && !isManager) activeThread = "group";
       setActiveTab(activeThread);
-    } catch {
+    } catch (error) {
       showToast("Couldn't reach Losub — check your connection and try again.");
+      Losub.showError(error);
       return;
     }
 
@@ -165,14 +129,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const emptyEl = document.getElementById("msgThreadEmpty");
 
     try {
-      const res = await apiFetch(
-        `/api/groups/${groupId}/messages?thread=${activeThread}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (res.status === 401) { window.location.href = "/login"; return; }
-      if (!res.ok) throw new Error("failed");
-
-      const data = await res.json();
+      const data = await Losub.rpc("get_messages", { p_group: groupId, p_thread: activeThread });
       const messages = data.messages || [];
 
       if (!messages.length) {
@@ -200,8 +157,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       }).join("");
 
       if (wasAtBottom) threadEl.scrollTop = threadEl.scrollHeight;
-    } catch {
-      // Silent on poll failures — avoid spamming toasts every 6s.
+    } catch (error) {
+      console.error("Could not load messages:", error);
     }
   }
 
@@ -222,23 +179,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     input.disabled = true;
 
     try {
-      const res = await apiFetch(`/api/groups/${groupId}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ thread: activeThread, body }),
-      }, { retries: 1 });
-
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Couldn't send that message.");
-      } else {
-        input.value = "";
-        await loadMessages();
-        const threadEl = document.getElementById("msgThread");
-        threadEl.scrollTop = threadEl.scrollHeight;
-      }
-    } catch {
-      showToast("Couldn't send — check your connection and try again.");
+      await Losub.rpc("send_message", { p_group: groupId, p_thread: activeThread, p_body: body });
+      input.value = "";
+      await loadMessages();
+      const threadEl = document.getElementById("msgThread");
+      threadEl.scrollTop = threadEl.scrollHeight;
+    } catch (error) {
+      showToast(error.message || "Couldn't send that message.");
     }
 
     btn.disabled = false;
