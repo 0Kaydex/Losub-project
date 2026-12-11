@@ -36,6 +36,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   const roleLabel = { member: "Member", manager: "Manager" };
   const statusLabel = { paid: "Paid", pending: "Pending", defaulted: "Defaulted" };
   const fmt = n => `₦${n.toLocaleString()}`;
+  const paymentDateFormatter = new Intl.DateTimeFormat("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Lagos",
+  });
 
   let groups = [];
   let walletBalance = 0;
@@ -48,9 +54,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("statTotalSaved").textContent = fmt(totalSaved);
 
     const upcoming = groups
-      .filter(g => g.nextPaymentDate)
-      .sort((a, b) => new Date(a.nextPaymentDate) - new Date(b.nextPaymentDate))[0];
-    document.getElementById("statNextPayment").textContent = upcoming ? upcoming.nextPaymentDate : "—";
+      .filter(g => g.nextPaymentDate && Number.isFinite(Date.parse(g.nextPaymentDate)))
+      .sort((a, b) => Date.parse(a.nextPaymentDate) - Date.parse(b.nextPaymentDate))[0];
+    document.getElementById("statNextPayment").textContent = upcoming
+      ? paymentDateFormatter.format(new Date(upcoming.nextPaymentDate))
+      : "—";
 
     const unreadCount = notifications.filter(n => !n.read).length;
     document.getElementById("statUnread").textContent = unreadCount;
