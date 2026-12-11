@@ -3,6 +3,9 @@
 // the Live Server default of 127.0.0.1:5501) automatically talks to your
 // local backend instead of production, so you never have to hand-edit URLs
 // per file when your local dev port changes again.
+const SUPABASE_URL = "https://nefibfwiixdapypqqywx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_EnDcKFbOlpT3DOG4c99GWQ_eqzU4Gxv";
+
 const LOSUB_LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0", ""];
 const LOSUB_IS_LOCAL = LOSUB_LOCAL_HOSTNAMES.includes(window.location.hostname) || window.location.protocol === "file:";
 
