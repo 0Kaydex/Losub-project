@@ -50,6 +50,11 @@
   transition: transform 0.15s ease;
 }
 
+.testimonials__arrow .app-icon {
+  width: 18px;
+  height: 18px;
+}
+
 .testimonials__arrow:hover { transform: scale(1.08); }
 
 .testimonials__stage {

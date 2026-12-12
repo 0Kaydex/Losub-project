@@ -50,7 +50,10 @@
 }
 
 .category-chip__icon {
-  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
 }
 
 .category-chip.is-active {
@@ -326,6 +329,9 @@
 }
 
 .faq-item__chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.2s ease;
   color: var(--ink-soft);
 }

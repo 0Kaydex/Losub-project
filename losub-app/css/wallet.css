@@ -80,8 +80,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
   flex-shrink: 0;
+  color: var(--ink-soft);
 }
 .tx-item__icon--in { background: var(--pastel-mint); }
 .tx-item__icon--out { background: var(--pastel-pink); }

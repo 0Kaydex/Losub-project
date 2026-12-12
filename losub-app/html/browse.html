@@ -25,10 +25,10 @@
 
     <div class="app-shell__main">
       <header class="topbar">
-        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu">☰</button>
+        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#menu"></use></svg></button>
         <h1 class="topbar__title">Browse plans</h1>
         <button class="topbar__bell" aria-label="Notifications" onclick="window.location.href='/notifications'">
-          <img src="../images/icons/bell icon.png" alt="" class="sidebar__icon" /><span class="topbar__bell-dot" id="bellDot" hidden></span>
+          <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg><span class="topbar__bell-dot" id="bellDot" hidden></span>
         </button>
       </header>
 
@@ -50,23 +50,23 @@
           <h2>Categories</h2>
           <div class="category-grid" id="categoryGrid">
             <button type="button" class="category-chip" data-cat="all" style="background: var(--pastel-sand);">
-              <span class="category-chip__icon"><img src="../images/icons/all v1.png" alt="" class="sidebar__icon" /></span>
+              <span class="category-chip__icon"><svg class="app-icon app-icon--large" aria-hidden="true"><use href="../images/icons/app-icons.svg#sparkle"></use></svg></span>
               <span>All</span>
             </button>
             <button type="button" class="category-chip" data-cat="video" style="background: var(--pastel-lilac);">
-              <span class="category-chip__icon"><img src="../images/icons/movie v1.png" alt="" class="sidebar__icon" /></span>
+              <span class="category-chip__icon"><svg class="app-icon app-icon--large" aria-hidden="true"><use href="../images/icons/app-icons.svg#video"></use></svg></span>
               <span>Movies & Series</span>
             </button>
             <button type="button" class="category-chip" data-cat="music" style="background: var(--pastel-sky);">
-              <span class="category-chip__icon"><img src="../images/icons/music v1.png" alt="" class="sidebar__icon" /></span>
+              <span class="category-chip__icon"><svg class="app-icon app-icon--large" aria-hidden="true"><use href="../images/icons/app-icons.svg#music"></use></svg></span>
               <span>Music</span>
             </button>
             <button type="button" class="category-chip" data-cat="productivity" style="background: var(--pastel-mint);">
-              <span class="category-chip__icon"><img src="../images/icons/productivity v1.png" alt="" class="sidebar__icon" /></span>
+              <span class="category-chip__icon"><svg class="app-icon app-icon--large" aria-hidden="true"><use href="../images/icons/app-icons.svg#briefcase"></use></svg></span>
               <span>Productivity</span>
             </button>
             <button type="button" class="category-chip" data-cat="security" style="background: var(--pastel-peach);">
-              <span class="category-chip__icon"><img src="../images/icons/security v1.png" alt="" class="sidebar__icon" /></span>
+              <span class="category-chip__icon"><svg class="app-icon app-icon--large" aria-hidden="true"><use href="../images/icons/app-icons.svg#shield"></use></svg></span>
               <span>Security & VPN</span>
             </button>
           </div>
@@ -81,14 +81,14 @@
 
         <!-- ============ FEATURED PLANS (HORIZONTAL SCROLL) ============ -->
         <section class="browse-section">
-          <h2>⭐ Featured Plans</h2>
+          <h2><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#sparkle"></use></svg> Featured Plans</h2>
           <div class="plan-row" id="newOffersRow"></div>
         </section>
 
         <!-- ============ BECOME MANAGER BANNER (CTA) ============ -->
         <section class="manager-banner">
           <div class="manager-banner__text">
-            <h2>🟧 Become an Account Manager</h2>
+            <h2><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#user-plus"></use></svg> Become an Account Manager</h2>
             <p>Start a new group and pay less for managing it.</p>
             <a href="#allPlans" class="manager-banner__cta">See full plans</a>
           </div>
@@ -105,7 +105,7 @@
             <div class="faq-item">
               <button class="faq-item__question" aria-expanded="false">
                 Why are subscriptions so affordable?
-                <span class="faq-item__chevron" aria-hidden="true">⌄</span>
+                <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
               </button>
               <div class="faq-item__answer">
                 <p>Sharing an eligible seat splits the subscription's cost among every co-subscriber, so each person only pays their share instead of the full price.</p>
@@ -114,7 +114,7 @@
             <div class="faq-item">
               <button class="faq-item__question" aria-expanded="false">
                 Can I cancel or stop sharing a subscription?
-                <span class="faq-item__chevron" aria-hidden="true">⌄</span>
+                <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
               </button>
               <div class="faq-item__answer">
                 <p>Yes, you can leave or stop sharing a subscription at any time from your account settings.</p>
@@ -123,7 +123,7 @@
             <div class="faq-item">
               <button class="faq-item__question" aria-expanded="false">
                 Is Losub affiliated with the services listed?
-                <span class="faq-item__chevron" aria-hidden="true">⌄</span>
+                <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
               </button>
               <div class="faq-item__answer">
                 <p>No — Losub isn't affiliated with or endorsed by any of the services shown. We simply help groups of people share the cost of a family or multi-seat plan.</p>

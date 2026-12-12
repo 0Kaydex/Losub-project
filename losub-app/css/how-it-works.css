@@ -127,6 +127,11 @@
   font-size: 9px;
 }
 
+.how__play .app-icon {
+  width: 12px;
+  height: 12px;
+}
+
 @media (max-width: 760px) {
   .how__grid { grid-template-columns: 1fr; }
 }

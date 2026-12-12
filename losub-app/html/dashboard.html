@@ -24,13 +24,13 @@
 
     <div class="app-shell__main">
       <header class="topbar">
-        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu">☰</button>
+        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#menu"></use></svg></button>
         <h1 class="topbar__title">Dashboard</h1>
         <!-- <div class="topbar__search">
           <input type="search" placeholder="Search plans, groups…" />
         </div> -->
         <button class="topbar__bell" aria-label="Notifications" onclick="window.location.href='/notifications'">
-          <img src="../images/icons/bell icon.png" alt="" class="sidebar__icon" /><span class="topbar__bell-dot" id="bellDot" hidden></span>
+          <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg><span class="topbar__bell-dot" id="bellDot" hidden></span>
         </button>
       </header>
 
@@ -46,28 +46,28 @@
         <!-- ============ STATS ROW ============ -->
         <section class="stat-grid">
           <article class="stat-card">
-            <span class="stat-card__icon stat-card__icon--blue">📦</span>
+            <span class="stat-card__icon stat-card__icon--blue"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#box"></use></svg></span>
             <div>
               <span class="stat-card__label">Active plans</span>
               <span class="stat-card__value" id="statActivePlans">—</span>
             </div>
           </article>
           <article class="stat-card">
-            <span class="stat-card__icon stat-card__icon--mint"><img src="../images/icons/savings.png" alt="" class="sidebar__icon" /></span>
+            <span class="stat-card__icon stat-card__icon--mint"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#savings"></use></svg></span>
             <div>
               <span class="stat-card__label">Total saved</span>
               <span class="stat-card__value" id="statTotalSaved">—</span>
             </div>
           </article>
           <article class="stat-card">
-            <span class="stat-card__icon stat-card__icon--sand"><img src="../images/icons/calendar.png" alt="" class="sidebar__icon" /></span>
+            <span class="stat-card__icon stat-card__icon--sand"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#calendar"></use></svg></span>
             <div>
               <span class="stat-card__label">Next payment</span>
               <span class="stat-card__value" id="statNextPayment">—</span>
             </div>
           </article>
           <article class="stat-card">
-            <span class="stat-card__icon stat-card__icon--pink"><img src="../images/icons/bell icon.png" alt="" class="sidebar__icon" /></span>
+            <span class="stat-card__icon stat-card__icon--pink"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg></span>
             <div>
               <span class="stat-card__label">Unread updates</span>
               <span class="stat-card__value" id="statUnread">—</span>
@@ -90,15 +90,15 @@
         <!-- ============ QUICK ACTIONS ============ -->
         <section class="quick-actions">
           <a href="/browse" class="quick-action">
-            <span class="quick-action__icon quick-action__icon--blue"><img src="../images/icons/search icon.png" alt="" class="sidebar__icon" /></span>
+            <span class="quick-action__icon quick-action__icon--blue"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#search"></use></svg></span>
             <span>Browse plans</span>
           </a>
           <a href="/airtime" class="quick-action">
-            <span class="quick-action__icon quick-action__icon--mint"><img src="../images/icons/airtime and data.png" alt="" class="sidebar__icon" /></span>
+            <span class="quick-action__icon quick-action__icon--mint"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#airtime"></use></svg></span>
             <span>Buy airtime & data</span>
           </a>
           <a href="/wallet" class="quick-action">
-            <span class="quick-action__icon quick-action__icon--sand"><img src="../images/icons/wallet.png" alt="" class="sidebar__icon" /></span>
+            <span class="quick-action__icon quick-action__icon--sand"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#wallet"></use></svg></span>
             <span>View wallet </span>
           </a>
         </section>

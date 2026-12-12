@@ -90,6 +90,19 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 img { max-width: 100%; display: block; }
 
+.app-icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+.app-icon--large {
+  width: 28px;
+  height: 28px;
+}
+
 ul { margin: 0; padding: 0; }
 
 .wrap {
