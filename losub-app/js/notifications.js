@@ -2,8 +2,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const user = await Losub.requireUser();
   if (!user) return;
 
-  const ICON_MAP = { wallet: "💳", group: "👥", group_link: "🔗", group_message: "💬", general: "🔔" };
-  const LABEL_MAP = { wallet: "Wallet", group: "Group", group_link: "Access link", group_message: "Message", general: "Losub" };
+  const ICON_MAP = { wallet: "wallet", group: "users", group_link: "link", group_message: "message", payment: "credit-card", general: "bell" };
+  const LABEL_MAP = { wallet: "Wallet", group: "Group", group_link: "Access link", group_message: "Message", payment: "Payment", general: "Losub" };
+  const icon = name => `<svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#${name}"></use></svg>`;
 
   function timeAgo(isoString) {
     const diffMs = Date.now() - new Date(isoString).getTime();
@@ -37,7 +38,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     list.innerHTML = visible.map(n => `
       <li class="full-notif-item ${n.read ? 'is-read' : ''}" data-id="${n.id}">
-        <span class="full-notif-item__icon">${ICON_MAP[n.type] || ICON_MAP.general}</span>
+        <span class="full-notif-item__icon">${icon(ICON_MAP[n.type] || ICON_MAP.general)}</span>
         <div class="full-notif-item__body">
           <p>${n.link ? `<a href="${n.link}"${/^https?:\/\//.test(n.link) ? ' target="_blank" rel="noopener"' : ''}>${n.text}</a>` : n.text}</p>
           <div class="full-notif-item__meta">

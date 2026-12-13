@@ -24,8 +24,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     errorEl.hidden = false;
   }
 
+  const icon = name => `<svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#${name}"></use></svg>`;
+
   function roleLabel(role) {
-    return role === "owner" ? "👑 Owner" : role === "admin" ? "🛡️ Admin" : "Member";
+    return role === "owner" ? `${icon("crown")} Owner` : role === "admin" ? `${icon("shield")} Admin` : "Member";
   }
 
   function renderUsers(list) {
@@ -41,7 +43,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <td>${escapeHtml(u.fullname)}</td>
         <td>${escapeHtml(u.email)}</td>
         <td>${u.auth_provider === "google" ? "Google" : "Email"}</td>
-        <td>${u.email_verified ? "✅" : "—"}</td>
+        <td>${u.email_verified ? icon("check") : "—"}</td>
         <td><span class="role-chip role-chip--${u.role}">${roleLabel(u.role)}</span></td>
         <td class="owner-users__actions">
           <select class="owner-role-select" data-id="${u.id}" data-email="${escapeHtml(u.email)}" data-current="${u.role}">

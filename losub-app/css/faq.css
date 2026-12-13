@@ -33,7 +33,9 @@
 }
 
 .faq-item__chevron {
-  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ink-soft);
   transition: transform 0.2s ease;
 }

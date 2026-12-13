@@ -97,6 +97,10 @@
   font-size: 17px;
   flex-shrink: 0;
   width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   /* border: 2px solid greenyellow */
 }
@@ -220,6 +224,11 @@
   color: var(--ink-soft);
   margin-left: auto;
   cursor: pointer;
+}
+
+.topbar__bell .app-icon,
+.topbar__menu-btn .app-icon {
+  display: block;
 }
 
 .topbar__actions {

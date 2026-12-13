@@ -6,12 +6,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     `₦${Math.abs(n).toLocaleString()}`;
 
   const typeIcon = {
-    fund: "💰",
-    fund_fee: "🧾",
-    plan_payment: "📦",
-    airtime: "📱",
-    data: "📶"
+    fund: "wallet",
+    fund_fee: "receipt",
+    plan_payment: "box",
+    airtime: "airtime",
+    data: "wifi"
   };
+  const icon = name => `<svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#${name}"></use></svg>`;
 
   const FUNDING_FEE = 50;
   const MIN_FUNDING_AMOUNT = 100;
@@ -169,7 +170,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   : "tx-item__icon--out"
               }"
             >
-              ${typeIcon[tx.type] || "💳"}
+              ${icon(typeIcon[tx.type] || "credit-card")}
             </span>
 
             <div class="tx-item__body">
@@ -604,26 +605,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         ref:
           `losub_paystack_${user.id}_${Date.now()}`,
 
-        callback: async function(response) {
+        callback: function(response) {
           setFundButtonLoading("Confirming payment…");
-          try {
-            const data = await Losub.invoke("paystack-verify", {
-              body: { reference: response.reference },
-            });
-            if (data.balance === undefined) {
-              throw new Error("Paystack confirmed, but the wallet balance was not returned.");
+          void (async () => {
+            try {
+              const data = await Losub.invoke("paystack-verify", {
+                body: { reference: response.reference },
+              });
+              if (data.balance === undefined) {
+                throw new Error("Paystack confirmed, but the wallet balance was not returned.");
+              }
+              currentBalance = data.balance;
+              renderBalance();
+              closeFundModal();
+              await loadWallet();
+            } catch (error) {
+              showError(
+                `${error.message || "Payment confirmation failed."} Contact support with Paystack reference: ${response.reference}`
+              );
+            } finally {
+              resetFundButton();
             }
-            currentBalance = data.balance;
-            renderBalance();
-            closeFundModal();
-            await loadWallet();
-          } catch (error) {
-            showError(
-              `${error.message || "Payment confirmation failed."} Contact support with Paystack reference: ${response.reference}`
-            );
-          } finally {
-            resetFundButton();
-          }
+          })();
         },
 
         onClose:
