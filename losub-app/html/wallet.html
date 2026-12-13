@@ -44,6 +44,7 @@
           <h2>Wallet</h2>
           <p>Fund your wallet to pay for plans and buy airtime or data.</p>
         </section>
+        <p class="wallet-payment-status" id="walletPaymentStatus" role="status" hidden></p>
 
         <!-- ============ BALANCE ============ -->
         <section class="wallet-balance-card">
@@ -128,8 +129,8 @@
 
       <div class="wallet-fund-payment">
         <span class="wallet-fund-payment__label">Payment method</span>
-        <div class="wallet-fund-payment__option" aria-label="Paystack selected">
-          <span class="wallet-fund-payment__provider">Paystack</span>
+        <div class="wallet-fund-payment__option" aria-label="Flutterwave selected">
+          <span class="wallet-fund-payment__provider">Flutterwave</span>
           <span class="wallet-fund-payment__selected"><span aria-hidden="true">&#10003;</span> Selected</span>
         </div>
       </div>
@@ -141,7 +142,6 @@
   </div>
 
   <script src="../js/app-shell.js"></script>
-  <script src="https://js.paystack.co/v1/inline.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
   <script src="../js/supabase-client.js"></script>

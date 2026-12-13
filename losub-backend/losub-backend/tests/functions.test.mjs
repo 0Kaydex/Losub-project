@@ -1,5 +1,5 @@
 // Runs the real Edge Function code (payments, airtime and data, emails) against the real SQL.
-// The Supabase client is replaced by a thin wrapper around the test database, and Paystack, Gsubz and
+// The Supabase client is replaced by a thin wrapper around the test database, and Paystack, Flutterwave, Gsubz and
 // Resend are faked, so nothing leaves your computer. Run:  npm install && npm test
 import { build } from "esbuild";
 import { createHmac } from "node:crypto";
@@ -41,12 +41,43 @@ globalThis.__createClient = () => ({
 });
 
 /* ---------- Fake outside world ---------- */
-const ENV = { PAYSTACK_SECRET_KEY: "sk_test_x", GSUBZ_API_KEY: "gk", ALLOWED_ORIGINS: "http://localhost:5500", CRON_SECRET: "s3cret", RESEND_API_KEY: "rk", MAIL_FROM: "Losub <hi@t.test>" };
-const world = { paystack: {}, gsubzPay: "success", gsubzPlans: {}, resendOk: true, sentMail: [], payCalls: 0 };
+const ENV = {
+  PAYSTACK_SECRET_KEY: "sk_test_x",
+  FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-x",
+  FLUTTERWAVE_SECRET_HASH: "flw-secret-hash",
+  FLUTTERWAVE_REDIRECT_URL: "https://losub.test/wallet",
+  GSUBZ_API_KEY: "gk",
+  ALLOWED_ORIGINS: "http://localhost:5500",
+  CRON_SECRET: "s3cret",
+  RESEND_API_KEY: "rk",
+  MAIL_FROM: "Losub <hi@t.test>",
+};
+const world = {
+  paystack: {},
+  flutterwaveTransactions: {},
+  flutterwaveCheckouts: [],
+  gsubzPay: "success",
+  gsubzPlans: {},
+  resendOk: true,
+  sentMail: [],
+  payCalls: 0,
+};
 const reply = (body, status = 200) => new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
 
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
+  if (url === "https://api.flutterwave.com/v3/payments") {
+    const checkout = JSON.parse(init.body);
+    world.flutterwaveCheckouts.push(checkout);
+    return reply({ status: "success", data: { link: `https://checkout-v2.dev-flutterwave.com/v3/hosted/pay/${checkout.tx_ref}` } });
+  }
+  if (url.startsWith("https://api.flutterwave.com/v3/transactions/") && url.endsWith("/verify")) {
+    const transactionId = decodeURIComponent(url.split("/").at(-2));
+    const transaction = world.flutterwaveTransactions[transactionId];
+    return transaction
+      ? reply({ status: "success", data: { id: transactionId, status: "successful", currency: "NGN", ...transaction } })
+      : reply({ status: "error", message: "not found" }, 404);
+  }
   if (url.startsWith("https://api.paystack.co/transaction/verify/")) {
     const ref = decodeURIComponent(url.split("/").pop());
     const p = world.paystack[ref];
@@ -84,7 +115,15 @@ async function load(name) {
   await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
   return globalThis.__handler;
 }
-const fn = { verify: await load("paystack-verify"), webhook: await load("paystack-webhook"), gsubz: await load("gsubz"), emails: await load("send-emails") };
+const fn = {
+  verify: await load("paystack-verify"),
+  webhook: await load("paystack-webhook"),
+  flutterwaveCreate: await load("flutterwave-create-payment"),
+  flutterwaveVerify: await load("flutterwave-verify"),
+  flutterwaveWebhook: await load("flutterwave-webhook"),
+  gsubz: await load("gsubz"),
+  emails: await load("send-emails"),
+};
 
 /* ---------- Helpers ---------- */
 const ids = {};
@@ -166,6 +205,96 @@ await test("never credits what Paystack does not confirm, other events, unknown 
   const tiny = charge("ref_s", 5000, "chi@t.test"); pay("ref_s", 5000, "chi@t.test");
   assert.equal((await call(fn.webhook, "/", { raw: tiny, headers: sig(tiny) })).status, 200);
   assert.equal(await balance("chi"), 295000);
+});
+
+console.log("\nFlutterwave checkout and verification");
+await test("requires an authenticated user and a whole-naira amount", async () => {
+  assert.equal((await call(fn.flutterwaveCreate, "/", { body: { amount: 5000 } })).status, 401);
+  assert.equal((await call(fn.flutterwaveCreate, "/", { user: "ada", body: { amount: 50.5 } })).status, 400);
+  assert.equal((await call(fn.flutterwaveCreate, "/", { user: "ada", body: { amount: "5000" } })).status, 400);
+});
+
+let flutterwaveTxRef;
+await test("creates a server-side NGN checkout and stores its user-bound amount", async () => {
+  const result = await call(fn.flutterwaveCreate, "/", { user: "ada", body: { amount: 5000 } });
+  assert.equal(result.status, 200);
+  assert.match(result.data.link, /^https:\/\/checkout-v2\.dev-flutterwave\.com\//);
+  flutterwaveTxRef = result.data.tx_ref;
+  assert.match(flutterwaveTxRef, /^losub_flw_[0-9a-f-]{36}$/);
+  const checkout = world.flutterwaveCheckouts.at(-1);
+  assert.equal(checkout.amount, 5000);
+  assert.equal(checkout.currency, "NGN");
+  assert.equal(checkout.customer.email, "ada@t.test");
+  assert.equal(checkout.redirect_url, ENV.FLUTTERWAVE_REDIRECT_URL);
+  const intent = await db.query(`select user_id, amount_kobo from flutterwave_payment_intents where tx_ref = $1`, [flutterwaveTxRef]);
+  assert.equal(intent.rows[0].user_id, ids.ada);
+  assert.equal(Number(intent.rows[0].amount_kobo), 500000);
+});
+
+await test("verifies and credits only the matching successful payment, once", async () => {
+  world.flutterwaveTransactions["5001001"] = {
+    tx_ref: flutterwaveTxRef,
+    amount: 5000,
+    customer: { email: "ada@t.test" },
+  };
+  const body = { transaction_id: 5001001, tx_ref: flutterwaveTxRef };
+  const first = await call(fn.flutterwaveVerify, "/", { user: "ada", body });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.message, "Wallet funded.");
+  assert.equal(first.data.balance, 4950);
+  const again = await call(fn.flutterwaveVerify, "/", { user: "ada", body });
+  assert.equal(again.data.message, "Already processed.");
+  assert.equal(await balance("ada"), 495000);
+});
+
+await test("rejects another user's payment, wrong email, wrong reference and underpayment", async () => {
+  assert.equal((await call(fn.flutterwaveVerify, "/", {
+    user: "bola",
+    body: { transaction_id: 5001001, tx_ref: flutterwaveTxRef },
+  })).status, 403);
+
+  world.flutterwaveTransactions["5001002"] = {
+    tx_ref: flutterwaveTxRef,
+    amount: 5000,
+    customer: { email: "bola@t.test" },
+  };
+  assert.equal((await call(fn.flutterwaveVerify, "/", {
+    user: "ada",
+    body: { transaction_id: 5001002, tx_ref: flutterwaveTxRef },
+  })).status, 403);
+
+  world.flutterwaveTransactions["5001003"] = {
+    tx_ref: flutterwaveTxRef,
+    amount: 4999.99,
+    customer: { email: "ada@t.test" },
+  };
+  assert.equal((await call(fn.flutterwaveVerify, "/", {
+    user: "ada",
+    body: { transaction_id: 5001003, tx_ref: flutterwaveTxRef },
+  })).status, 400);
+  assert.equal(await balance("ada"), 495000);
+});
+
+console.log("\nFlutterwave webhook");
+await test("requires the configured secret hash and does not credit failed events", async () => {
+  const failed = JSON.stringify({ event: "charge.completed", data: { id: 5001004, tx_ref: flutterwaveTxRef, status: "failed" } });
+  assert.equal((await call(fn.flutterwaveWebhook, "/", { raw: failed })).status, 401);
+  assert.equal((await call(fn.flutterwaveWebhook, "/", {
+    raw: failed,
+    headers: { "verif-hash": ENV.FLUTTERWAVE_SECRET_HASH },
+  })).status, 200);
+  assert.equal(await balance("ada"), 495000);
+});
+
+await test("verifies successful webhook transactions and safely ignores duplicate delivery", async () => {
+  const event = JSON.stringify({
+    event: "charge.completed",
+    data: { id: 5001001, tx_ref: flutterwaveTxRef, status: "successful" },
+  });
+  const options = { raw: event, headers: { "verif-hash": ENV.FLUTTERWAVE_SECRET_HASH } };
+  assert.equal((await call(fn.flutterwaveWebhook, "/", options)).status, 200);
+  assert.equal((await call(fn.flutterwaveWebhook, "/", options)).status, 200);
+  assert.equal(await balance("ada"), 495000);
 });
 
 console.log("\nAirtime and data (Gsubz)");
