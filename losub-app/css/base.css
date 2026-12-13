@@ -2,6 +2,8 @@
    Losub — base styles & design tokens
    =========================================================== */
 
+@import url("./theme.css");
+
 :root {
   /* --- Core palette --- */
   --ink: #14171A;

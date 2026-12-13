@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="../js/theme.js"></script>
   <title>Losub — Share the price of your subscriptions</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,6 +40,9 @@
       <div class="navbar__actions">
       <a href="/login" class="navbar__login">Log in</a>
       <a href="/signup" class="navbar__signup">Sign up</a>
+        <button type="button" class="theme-toggle navbar__theme-toggle" data-theme-toggle aria-pressed="false">
+          <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
+        </button>
         <button class="navbar__burger" aria-label="Open menu" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
@@ -50,6 +54,9 @@
   <a href="#subscriptions">The Magazine</a>
   <a href="/login" class="navbar__login">Log in</a>
   <a href="/signup" class="navbar__signup">Sign up</a>
+  <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
+    <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
+  </button>
 </nav>
   </navbar>
 
