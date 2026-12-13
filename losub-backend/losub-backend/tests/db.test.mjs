@@ -65,7 +65,7 @@ await test("a member cannot promote themselves or edit protected columns", async
   await q("bola", `update profiles set phone = '08012345678' where id = $1`, [ids.bola]);
 });
 await test("members cannot read tables directly (groups, plans, audit log, settings)", async () => {
-  for (const t of ["groups", "group_members", "plans", "messages", "audit_log", "app_settings", "email_outbox", "verifications"]) {
+  for (const t of ["groups", "group_members", "plans", "messages", "audit_log", "app_settings", "email_outbox", "verifications", "flutterwave_payment_intents"]) {
     await fails(q("bola", `select * from ${t}`), /permission denied/);
   }
 });
@@ -77,6 +77,9 @@ await test("client roles cannot call server-only functions", async () => {
   await fails(rpc("bola", "fund_wallet", "bola@t.test", "x1", 500000), /permission denied/);
   await fails(rpc("bola", "process_renewals"), /permission denied/);
   await fails(rpc("bola", "reserve_purchase", ids.bola, 1000, 0, "airtime", "x", "r1"), /permission denied/);
+  const ref = "losub_flw_00000000-0000-4000-8000-000000000001";
+  await fails(rpc("bola", "register_flutterwave_intent", ids.bola, ref, 500000), /permission denied/);
+  await fails(rpc("bola", "fund_flutterwave_wallet", ids.bola, ref, "123", 500000), /permission denied/);
 });
 await test("an anonymous user cannot call anything", async () => {
   await db.exec("set role anon");

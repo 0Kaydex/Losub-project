@@ -64,6 +64,26 @@
   flex-direction: column;
 }
 
+.wallet-payment-status {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.wallet-payment-status--success {
+  border-color: #9ac9a5;
+  background: var(--pastel-mint);
+}
+
+.wallet-payment-status--error {
+  border-color: #e6a8b8;
+  background: var(--pastel-pink);
+}
+
 .tx-item {
   display: flex;
   align-items: center;

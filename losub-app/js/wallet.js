@@ -540,107 +540,93 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // -------------------------------------------------------
-  // Paystack payment
+  // Flutterwave payment
   // -------------------------------------------------------
+
+  const ALLOWED_FLUTTERWAVE_CHECKOUT_HOSTS = new Set([
+    "checkout.flutterwave.com",
+    "checkout-v2.dev-flutterwave.com",
+  ]);
 
   document
     .getElementById("confirmFundBtn")
     .addEventListener(
       "click",
       () => {
-        startPaystackFallback();
+        startFlutterwaveCheckout();
       }
     );
 
-  function startPaystackFallback() {
-
+  async function startFlutterwaveCheckout() {
     clearFundError();
 
-    if (
-      !selectedFundAmount ||
-      selectedFundAmount < MIN_FUNDING_AMOUNT
-    ) {
-
-      showError(
-        `Enter a valid amount of at least ₦${MIN_FUNDING_AMOUNT}.`
-      );
-
+    if (!selectedFundAmount || selectedFundAmount < MIN_FUNDING_AMOUNT) {
+      showError(`Enter a valid amount of at least ₦${MIN_FUNDING_AMOUNT}.`);
       return;
     }
 
-    if (
-      typeof PaystackPop ===
-      "undefined"
-    ) {
-
-      showError(
-        "Paystack failed to load. Refresh and try again."
-      );
-
-      return;
-    }
-
-    const btn =
-      document.getElementById(
-        "confirmFundBtn"
-      );
-
-    setFundButtonLoading("Opening Paystack…");
-
+    setFundButtonLoading("Opening Flutterwave…");
     try {
-      const handler = PaystackPop.setup({
-
-        key:
-          PAYSTACK_PUBLIC_KEY,
-
-        email:
-          user.email,
-
-        amount:
-          selectedFundAmount * 100,
-
-        currency:
-          "NGN",
-
-        ref:
-          `losub_paystack_${user.id}_${Date.now()}`,
-
-        callback: function(response) {
-          setFundButtonLoading("Confirming payment…");
-          void (async () => {
-            try {
-              const data = await Losub.invoke("paystack-verify", {
-                body: { reference: response.reference },
-              });
-              if (data.balance === undefined) {
-                throw new Error("Paystack confirmed, but the wallet balance was not returned.");
-              }
-              currentBalance = data.balance;
-              renderBalance();
-              closeFundModal();
-              await loadWallet();
-            } catch (error) {
-              showError(
-                `${error.message || "Payment confirmation failed."} Contact support with Paystack reference: ${response.reference}`
-              );
-            } finally {
-              resetFundButton();
-            }
-          })();
-        },
-
-        onClose:
-          function() {
-
-            resetFundButton();
-          },
-        });
-
-      handler.openIframe();
-    } catch (err) {
+      const checkout = await Losub.invoke("flutterwave-create-payment", {
+        body: { amount: selectedFundAmount },
+      });
+      const checkoutUrl = new URL(checkout.link);
+      if (
+        checkoutUrl.protocol !== "https:"
+        || !ALLOWED_FLUTTERWAVE_CHECKOUT_HOSTS.has(checkoutUrl.hostname)
+      ) {
+        throw new Error("Flutterwave returned an invalid checkout link.");
+      }
+      window.location.assign(checkoutUrl.href);
+    } catch (error) {
       resetFundButton();
-      showError("Couldn't open Paystack. Please try again.");
-      console.error("Paystack initialization error:", err);
+      showError(error.message || "Couldn't open Flutterwave. Please try again.");
+      console.error("Flutterwave initialization error:", error);
+    }
+  }
+
+  async function handleFlutterwaveReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("status");
+    const transactionId = params.get("transaction_id");
+    const txRef = params.get("tx_ref");
+    if (!status && !transactionId && !txRef) return;
+
+    params.delete("status");
+    params.delete("transaction_id");
+    params.delete("tx_ref");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+
+    const message = document.getElementById("walletPaymentStatus");
+    message.hidden = false;
+    if (status !== "successful" || !transactionId || !txRef) {
+      message.className = "wallet-payment-status wallet-payment-status--error";
+      message.textContent = "Payment was not completed. No funds were added to your wallet.";
+      return;
+    }
+
+    message.className = "wallet-payment-status";
+    message.textContent = "Confirming your Flutterwave payment…";
+    try {
+      const data = await Losub.invoke("flutterwave-verify", {
+        body: { transaction_id: transactionId, tx_ref: txRef },
+      });
+      if (data.balance === undefined) {
+        throw new Error("Payment was verified, but the wallet balance was not returned.");
+      }
+      currentBalance = data.balance;
+      renderBalance();
+      await loadWallet();
+      message.className = "wallet-payment-status wallet-payment-status--success";
+      message.textContent = "Payment confirmed. Your wallet has been funded.";
+    } catch (error) {
+      message.className = "wallet-payment-status wallet-payment-status--error";
+      message.textContent = `${error.message || "Payment confirmation failed."} Reference: ${txRef}`;
     }
   }
 
@@ -777,5 +763,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   (async function init() {
     await loadWallet();
+    await handleFlutterwaveReturn();
   })();
 });
