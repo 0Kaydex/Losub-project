@@ -20,6 +20,8 @@
 .auth-main {
   display: flex;
   justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
   padding: 32px var(--gutter) 80px;
 }
 
@@ -30,6 +32,7 @@
   width: 100%;
   max-width: 420px;
   padding: 36px 36px 32px;
+  margin-inline: auto;
 }
 
 /* ---------- Sliding toggle ---------- */
@@ -54,6 +57,7 @@
   color: var(--ink-soft);
   border-radius: var(--r-pill);
   transition: color 0.2s ease;
+  white-space: nowrap;
 }
 
 .auth-toggle__btn.is-active {
@@ -288,5 +292,20 @@
 .auth-password-toggle:hover { color: var(--ink); }
 
 @media (max-width: 480px) {
-  .auth-card { padding: 28px 22px; }
+  .auth-topbar {
+    padding: 16px var(--gutter) 0;
+  }
+
+  .auth-main {
+    padding: 20px 16px 40px;
+  }
+
+  .auth-card {
+    max-width: 420px;
+    padding: 24px 18px;
+  }
+
+  .auth-toggle {
+    margin-bottom: 22px;
+  }
 }
