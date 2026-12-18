@@ -587,26 +587,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function handleFlutterwaveReturn() {
     const params = new URLSearchParams(window.location.search);
-    const status = params.get("status");
     const transactionId = params.get("transaction_id");
     const txRef = params.get("tx_ref");
-    if (!status && !transactionId && !txRef) return;
-
-    params.delete("status");
-    params.delete("transaction_id");
-    params.delete("tx_ref");
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
-    );
+    if (!transactionId && !txRef) return;
 
     const message = document.getElementById("walletPaymentStatus");
     message.hidden = false;
-    if (status !== "successful" || !transactionId || !txRef) {
+    if (!transactionId || !txRef) {
       message.className = "wallet-payment-status wallet-payment-status--error";
-      message.textContent = "Payment was not completed. No funds were added to your wallet.";
+      message.textContent = "Payment confirmation details were incomplete. Please contact support.";
       return;
     }
 
@@ -624,6 +613,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       await loadWallet();
       message.className = "wallet-payment-status wallet-payment-status--success";
       message.textContent = "Payment confirmed. Your wallet has been funded.";
+
+      params.delete("status");
+      params.delete("transaction_id");
+      params.delete("tx_ref");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+      );
     } catch (error) {
       message.className = "wallet-payment-status wallet-payment-status--error";
       message.textContent = `${error.message || "Payment confirmation failed."} Reference: ${txRef}`;

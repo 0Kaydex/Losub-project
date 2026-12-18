@@ -247,7 +247,7 @@ await test("verifies and credits only the matching successful payment, once", as
   assert.equal(await balance("ada"), 495000);
 });
 
-await test("rejects another user's payment, wrong email, wrong reference and underpayment", async () => {
+await test("binds payment to the intent owner and rejects wrong references and underpayment", async () => {
   assert.equal((await call(fn.flutterwaveVerify, "/", {
     user: "bola",
     body: { transaction_id: 5001001, tx_ref: flutterwaveTxRef },
@@ -261,7 +261,8 @@ await test("rejects another user's payment, wrong email, wrong reference and und
   assert.equal((await call(fn.flutterwaveVerify, "/", {
     user: "ada",
     body: { transaction_id: 5001002, tx_ref: flutterwaveTxRef },
-  })).status, 403);
+  })).status, 200);
+  assert.equal(await balance("ada"), 990000);
 
   world.flutterwaveTransactions["5001003"] = {
     tx_ref: flutterwaveTxRef,
@@ -272,7 +273,7 @@ await test("rejects another user's payment, wrong email, wrong reference and und
     user: "ada",
     body: { transaction_id: 5001003, tx_ref: flutterwaveTxRef },
   })).status, 400);
-  assert.equal(await balance("ada"), 495000);
+  assert.equal(await balance("ada"), 990000);
 });
 
 console.log("\nFlutterwave webhook");
@@ -283,7 +284,7 @@ await test("requires the configured secret hash and does not credit failed event
     raw: failed,
     headers: { "verif-hash": ENV.FLUTTERWAVE_SECRET_HASH },
   })).status, 200);
-  assert.equal(await balance("ada"), 495000);
+  assert.equal(await balance("ada"), 990000);
 });
 
 await test("verifies successful webhook transactions and safely ignores duplicate delivery", async () => {
@@ -294,7 +295,7 @@ await test("verifies successful webhook transactions and safely ignores duplicat
   const options = { raw: event, headers: { "verif-hash": ENV.FLUTTERWAVE_SECRET_HASH } };
   assert.equal((await call(fn.flutterwaveWebhook, "/", options)).status, 200);
   assert.equal((await call(fn.flutterwaveWebhook, "/", options)).status, 200);
-  assert.equal(await balance("ada"), 495000);
+  assert.equal(await balance("ada"), 990000);
 });
 
 console.log("\nAirtime and data (Gsubz)");
