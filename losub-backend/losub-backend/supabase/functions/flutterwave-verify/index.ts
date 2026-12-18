@@ -28,9 +28,6 @@ Deno.serve(async (req) => {
     if (!payment || payment.txRef !== txRef) {
       return json(req, { error: "Flutterwave payment could not be verified." }, 400);
     }
-    if (payment.email !== caller.email.toLowerCase()) {
-      return json(req, { error: "This payment doesn't match your account." }, 403);
-    }
     if (payment.amountKobo < Number(intent.amount_kobo)) {
       return json(req, { error: "Flutterwave payment amount is less than the expected amount." }, 400);
     }
