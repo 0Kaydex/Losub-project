@@ -20,6 +20,7 @@
   function getDisplayItems() {
     const items = openGroups.map(g => ({
       kind: "join",
+      planKind: g.kind || "managed",
       planId: g.planId,
       groupId: g.id,
       name: g.plan,
@@ -36,7 +37,8 @@
       .filter(p => !openPlanIds.has(p.id))
       .forEach(p => {
         items.push({
-          kind: "manager",
+          kind: p.kind === "login" ? "waitlist" : "manager",
+          planKind: p.kind || "managed",
           planId: p.id,
           name: p.name,
           logo: p.logo,
@@ -68,7 +70,7 @@
     row.innerHTML = featured.map(p => `
       <article class="offer-card">
         <img src="${p.logo || fallbackLogo(p.name)}" alt="${p.name}" class="offer-card__logo" style="background:${(p.color || '#111827')}1A;" />
-        <span class="offer-card__manager">Managed by Losub</span>
+        <span class="offer-card__manager">${p.planKind === "login" ? "Shared login · No manager" : "Member-managed"}</span>
         <span class="offer-card__plan">Shares <strong>${p.name}</strong></span>
         <div class="offer-card__contribution">
           <span class="offer-card__contribution-label">Your contribution</span>
@@ -98,15 +100,21 @@
 
     grid.innerHTML = visible.map(p => {
       const isManagerCard = p.kind === "manager";
+      const isWaitlistCard = p.kind === "waitlist";
+      const isEmptyCard = isManagerCard || isWaitlistCard;
       const cta = isManagerCard
         ? `<button type="button" class="plan-card__cta plan-card__cta--full" data-plan-id="${p.planId}" data-become-manager="1">No group yet — Become manager</button>`
-        : `<button type="button" class="plan-card__cta" data-group-id="${p.groupId}">Join</button>`;
-      const seatsLine = isManagerCard ? "No open group yet" : `${p.seatsFilled}/${p.seatsTotal} seats filled`;
+        : isWaitlistCard
+          ? `<button type="button" class="plan-card__cta plan-card__cta--full" data-plan-id="${p.planId}" data-join-waitlist="1">No open group — Join waitlist</button>`
+          : `<button type="button" class="plan-card__cta" data-group-id="${p.groupId}">Join</button>`;
+      const seatsLine = isEmptyCard
+        ? (isWaitlistCard ? "No open group yet · No manager" : "No open group yet")
+        : `${p.seatsFilled}/${p.seatsTotal} seats filled${p.planKind === "login" ? " · Shared login" : ""}`;
       // Plans are always shown at the per-seat price members actually pay, never the solo price.
-      const priceLine = isManagerCard ? fmt(p.pricePerSeat) : fmt(p.price);
+      const priceLine = isEmptyCard ? fmt(p.pricePerSeat) : fmt(p.price);
 
       return `
-        <article class="plan-card ${isManagerCard ? 'plan-card--full' : ''}">
+        <article class="plan-card ${isEmptyCard ? 'plan-card--full' : ''}">
           <img src="${p.logo || fallbackLogo(p.name)}" alt="${p.name}" class="plan-card__icon" style="background:${(p.color || '#111827')}1A;" />
           <span class="plan-card__name">${p.name}</span>
           <span class="plan-card__seats">${seatsLine}</span>
@@ -160,6 +168,23 @@
     const joinBtn = e.target.closest("[data-group-id]");
     if (joinBtn) {
       joinGroup(joinBtn.dataset.groupId, joinBtn);
+      return;
+    }
+    const waitlistBtn = e.target.closest("[data-join-waitlist]");
+    if (waitlistBtn) {
+      const originalText = waitlistBtn.textContent;
+      waitlistBtn.disabled = true;
+      waitlistBtn.textContent = "Joining waitlist…";
+      Losub.rpc("join_waitlist", { p_plan_id: waitlistBtn.dataset.planId })
+        .then(result => {
+          alert(result.message || "You're on the waitlist.");
+          window.location.href = "/dashboard";
+        })
+        .catch(error => {
+          alert(error.message || "Couldn't join the waitlist.");
+          waitlistBtn.disabled = false;
+          waitlistBtn.textContent = originalText;
+        });
       return;
     }
     const managerBtn = e.target.closest("[data-become-manager]");

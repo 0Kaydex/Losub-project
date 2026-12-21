@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               <img src="${logoFor(g)}" alt="${g.plan}" class="group-card__logo" style="background:${(g.color || '#111827')}1A;" />
               <h3>${g.plan}</h3>
             </div>
-            <span class="group-card__role group-card__role--${g.role}">${roleLabel[g.role] || g.role}</span>
+            <span class="group-card__role group-card__role--${g.role}">${g.kind === "login" ? "Shared login" : (roleLabel[g.role] || g.role)}</span>
           </div>
 
           <div>

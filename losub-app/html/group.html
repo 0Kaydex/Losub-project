@@ -79,9 +79,13 @@
           </section>
 
           <section class="panel" id="accessPanel" hidden>
-            <div class="section-header"><h2>Plan access</h2></div>
-            <p class="manager-note">Your manager shared the link to access this plan.</p>
-            <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit">Open access link</a>
+            <div class="section-header"><h2 id="accessPanelTitle">Plan access</h2></div>
+            <p class="manager-note" id="accessPanelNote">Your manager shared the link to access this plan.</p>
+            <pre id="accessDetailsText" hidden style="white-space:pre-wrap;word-break:break-word;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></pre>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="copyAccessDetailsBtn" class="auth-submit" hidden>Copy login details</button>
+              <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit">Open access link</a>
+            </div>
           </section>
 
           <section class="panel">
@@ -94,15 +98,15 @@
         <!-- Sidebar -->
         <aside>
           <section class="panel">
-            <div class="section-header"><h2>Manager</h2></div>
+            <div class="section-header"><h2 id="managerSectionTitle">Manager</h2></div>
             <div class="manager-card">
               <span class="manager-card__avatar" id="managerInitial"></span>
               <div>
                 <p class="manager-card__name" id="managerName">—</p>
-                <p class="manager-card__meta">Plan manager</p>
+                <p class="manager-card__meta" id="managerMeta">Plan manager</p>
               </div>
             </div>
-            <p class="manager-note">Payments and billing are handled directly by Losub — your manager only manages seats.</p>
+            <p class="manager-note" id="managerNote">Payments and billing are handled directly by Losub — your manager only manages seats.</p>
             <a href="#" id="messageGroupLink" class="auth-submit message-group-link"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#message"></use></svg> Message the group</a>
           </section>
 

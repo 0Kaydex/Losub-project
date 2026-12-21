@@ -20,7 +20,7 @@ export async function createDb() {
     grant usage on schema public, auth to anon, authenticated, service_role;
     grant execute on function auth.uid() to anon, authenticated, service_role;
   `);
-  for (const file of ["0001_schema.sql", "0002_core_functions.sql", "0003_groups.sql", "0004_admin_owner.sql", "0005_renewals.sql", "0006_security.sql", "0009_frontend_support.sql", "0012_flutterwave.sql"]) {
+  for (const file of ["0001_schema.sql", "0002_core_functions.sql", "0003_groups.sql", "0004_admin_owner.sql", "0005_renewals.sql", "0006_security.sql", "0009_frontend_support.sql", "0012_flutterwave.sql", "0013_plan_kind.sql", "0014_unmanaged_plan_details.sql"]) {
     await db.exec(migration(file));
   }
   // Supabase gives service_role full table access by default.

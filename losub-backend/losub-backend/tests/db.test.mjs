@@ -104,6 +104,80 @@ await test("members never see Losub's cost; admins see cost and margin", async (
 await test("only the owner can delete a plan", async () => {
   await fails(rpc("ada", "owner_delete_plan", capcut, false), /Owner access required/, "PT403");
 });
+await test("plan type: managed and unmanaged are saved, and managed is the default", async () => {
+  const plans = (await rpc("ada", "list_plans")).plans;
+  assert.equal(plans.find((p) => p.id === spotify).kind, "managed");
+  assert.equal(plans.find((p) => p.id === capcut).kind, "login");
+  const noKind = (await rpc("ada", "admin_create_plan", { name: "Default Kind", solo_price: 100, price_per_seat: 50, family_price: 100 })).id;
+  assert.equal((await rpc("ada", "list_plans")).plans.find((p) => p.id === noKind).kind, "managed");
+  await fails(rpc("ada", "admin_create_plan", { name: "Bad Kind", kind: "nonsense", solo_price: 1, price_per_seat: 1, family_price: 1 }), /managed or unmanaged/);
+  await db.exec(`delete from plans where id = ${noKind}`);
+});
+await test("plan type can be changed while the plan has no groups, and is audited", async () => {
+  const id = (await rpc("ada", "admin_create_plan", { name: "Kind Switch", kind: "managed", solo_price: 100, price_per_seat: 50, family_price: 100 })).id;
+  const kindOf = async () => (await rpc("ada", "list_plans")).plans.find((p) => p.id === id);
+  assert.equal((await kindOf()).group_count, 0);
+  await rpc("ada", "admin_update_plan", id, { kind: "login" });
+  assert.equal((await kindOf()).kind, "login");
+  await rpc("ada", "admin_update_plan", id, { name: "Kind Switch 2" });
+  assert.equal((await kindOf()).kind, "login", "an edit that does not send a type keeps the type");
+  await rpc("ada", "admin_update_plan", id, { kind: "managed", family_price: 100 });
+  assert.equal((await kindOf()).kind, "managed");
+  await fails(rpc("ada", "admin_update_plan", id, { kind: "nonsense" }), /managed or unmanaged/);
+  assert.ok((await rpc("ada", "admin_audit_log")).entries.some((e) => e.action === "plan.kind_change"));
+  await db.exec(`delete from plans where id = ${id}`);
+});
+await test("members do not see group_count", async () => {
+  const p = (await rpc("bola", "list_plans")).plans.find((x) => x.id === spotify);
+  assert.equal(p.group_count, undefined);
+});
+await test("unmanaged plans need no family price, keep login details admin-only, and charge full seat price", async () => {
+  const id = (await rpc("ada", "admin_create_plan", {
+    name: "NordVPN Shared",
+    kind: "login",
+    solo_price: 8000,
+    price_per_seat: 2500,
+    default_seats: 3,
+    login_details: "user: nord@losub.test\npass: secret-123",
+  })).id;
+
+  const adminPlan = (await rpc("ada", "list_plans")).plans.find((p) => p.id === id);
+  assert.equal(adminPlan.kind, "login");
+  assert.equal(adminPlan.family_price, null);
+  assert.equal(adminPlan.margin, null);
+  assert.equal(adminPlan.default_seats, 3);
+  assert.equal(adminPlan.login_details, "user: nord@losub.test\npass: secret-123");
+
+  const memberPlan = (await rpc("bola", "list_plans")).plans.find((p) => p.id === id);
+  assert.equal(memberPlan.login_details, undefined);
+  assert.equal(memberPlan.family_price, undefined);
+
+  // Managed plans still require family_price, and switching login -> managed requires it too.
+  await fails(rpc("ada", "admin_create_plan", { name: "No Fam", kind: "managed", solo_price: 100, price_per_seat: 50 }), /family_price/);
+  await fails(rpc("ada", "admin_update_plan", id, { kind: "managed" }), /Family plan cost is required/);
+
+  // Audit log must never leak the login password.
+  const auditEntries = (await rpc("ada", "admin_audit_log")).entries;
+  assert.ok(!auditEntries.some((e) => (e.details || "").includes("secret-123")));
+
+  // Opening a group without overriding access_link pulls login_details from the plan.
+  const g = (await rpc("ada", "admin_create_group", id, null)).id;
+  assert.equal((await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g).kind, "login");
+  await fund("efe", 500000, "ps_nord");
+  const balBefore = await balance("efe");
+  await rpc("efe", "join_group", g);
+  assert.equal(await balance("efe"), balBefore - 250000, "member pays full seat price");
+  const info = await rpc("efe", "get_group", g);
+  assert.equal(info.yourRole, "member");
+  assert.equal(info.yourCharge, 2500);
+  assert.equal(info.accessLink, "user: nord@losub.test\npass: secret-123");
+
+  // Updating login_details with sync_login_details updates live groups and notifies members.
+  await rpc("ada", "admin_update_plan", id, { login_details: "user: nord@losub.test\npass: rotated-999", sync_login_details: true });
+  assert.equal((await rpc("efe", "get_group", g)).accessLink, "user: nord@losub.test\npass: rotated-999");
+
+  await rpc("olu", "owner_delete_plan", id, true);
+});
 
 console.log("\nWallet");
 await test("funding credits the amount minus the ₦50 fee, once per reference", async () => {
@@ -271,6 +345,13 @@ await test("admins open Losub-run groups for login plans; members join and see t
   assert.equal((await rpc("dayo", "get_group", g)).accessLink, "user: demo / pass: 5678");
   assert.equal((await rpc("ada", "get_group_members", g)).members.length, 1);
   await rpc("dayo", "leave_group", g);
+});
+await test("plan type is locked once a group exists for the plan", async () => {
+  await fails(rpc("ada", "admin_update_plan", capcut, { kind: "managed" }), /while groups exist/);
+  await fails(rpc("ada", "admin_update_plan", spotify, { kind: "login" }), /while groups exist/);
+  assert.equal((await rpc("ada", "list_plans")).plans.find((p) => p.id === capcut).group_count, 1);
+  await rpc("ada", "admin_update_plan", capcut, { kind: "login", price_per_seat: 2700 });
+  assert.equal((await rpc("ada", "list_plans")).plans.find((p) => p.id === capcut).kind, "login");
 });
 await test("manager exit requests reach admins and can be reassigned", async () => {
   await rpc("bola", "request_group_close", spotifyGroup, "moving abroad");

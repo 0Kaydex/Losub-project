@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const highlightId = new URLSearchParams(window.location.search).get("highlight");
 
   let allGroups = [];
+  let unmanagedPlans = [];
   let searchTerm = "";
   let currentStatus = "all";
   let pendingDeleteId = null;
@@ -44,19 +45,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     body.closest("table").hidden = false;
     empty.hidden = true;
 
-    body.innerHTML = visible.map(g => `
+    body.innerHTML = visible.map(g => {
+      const isUnmanaged = g.kind === "login";
+      const managerDisplay = isUnmanaged ? "Losub (no manager)" : escapeHtml(g.manager);
+      return `
       <tr class="${String(g.id) === String(highlightId) ? 'admin-table__row--highlight' : ''}">
-        <td>${escapeHtml(g.plan)}</td>
-        <td>${escapeHtml(g.manager)}</td>
+        <td>${escapeHtml(g.plan)}${isUnmanaged ? ` <span style="font-size:11px;font-weight:600;color:var(--ink-soft);">· Unmanaged</span>` : ""}</td>
+        <td>${managerDisplay}</td>
         <td>${g.seatsFilled}/${g.seatsTotal}</td>
         <td>${fmt(g.monthlyRevenue)}</td>
         <td>
           <span class="status-pill status-pill--${statusClass[g.status] || 'paid'}">${statusLabel[g.status] || g.status}</span>
           ${g.exitRequested ? `<span class="status-pill status-pill--danger" title="${g.exitReason ? escapeHtml(g.exitReason) : ''}">Exit requested</span>` : ""}
         </td>
-        <td><button type="button" class="admin-action-btn admin-action-btn--danger" data-id="${g.id}" data-plan="${escapeHtml(g.plan)}" data-manager="${escapeHtml(g.manager)}">Delete</button></td>
+        <td><button type="button" class="admin-action-btn admin-action-btn--danger" data-id="${g.id}" data-plan="${escapeHtml(g.plan)}" data-manager="${escapeHtml(isUnmanaged ? 'Losub' : g.manager)}" data-kind="${escapeHtml(g.kind || 'managed')}">Delete</button></td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
   }
 
   document.getElementById("groupSearch").addEventListener("input", (e) => {
@@ -76,10 +81,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Delete group ----------
   const deleteOverlay = document.getElementById("deleteGroupOverlay");
 
-  function openDeleteModal(id, plan, manager) {
+  function openDeleteModal(id, plan, manager, kind) {
     pendingDeleteId = id;
     document.getElementById("deleteGroupSub").textContent =
-      `This removes every member's seat in ${manager}'s ${plan} group and permanently deletes it. This can't be undone.`;
+      kind === "login"
+        ? `This removes every member's seat in the unmanaged ${plan} group and permanently deletes it. This can't be undone.`
+        : `This removes every member's seat in ${manager}'s ${plan} group and permanently deletes it. This can't be undone.`;
     deleteOverlay.hidden = false;
   }
   function closeDeleteModal() {
@@ -89,7 +96,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("groupsTableBody").addEventListener("click", (e) => {
     const btn = e.target.closest(".admin-action-btn--danger");
-    if (btn) openDeleteModal(btn.dataset.id, btn.dataset.plan, btn.dataset.manager);
+    if (btn) openDeleteModal(btn.dataset.id, btn.dataset.plan, btn.dataset.manager, btn.dataset.kind);
   });
 
   document.getElementById("deleteGroupClose").addEventListener("click", closeDeleteModal);
@@ -115,10 +122,61 @@ document.addEventListener("DOMContentLoaded", async () => {
     closeDeleteModal();
   });
 
+  // ---------- Open unmanaged group ----------
+  const openUnmanagedBtn = document.getElementById("openUnmanagedGroupBtn");
+  const openGroupOverlay = document.getElementById("openGroupOverlay");
+  const openGroupPlanSelect = document.getElementById("openGroupPlanSelect");
+  const openGroupAccessInput = document.getElementById("openGroupAccessInput");
+  const openGroupForm = document.getElementById("openGroupForm");
+
+  function syncOpenGroupAccess() {
+    const selected = unmanagedPlans.find(p => String(p.id) === String(openGroupPlanSelect.value));
+    openGroupAccessInput.value = selected?.login_details || "";
+  }
+  function openCreateGroupModal() {
+    if (!unmanagedPlans.length) return;
+    openGroupPlanSelect.innerHTML = unmanagedPlans
+      .map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.default_seats} people · ${fmt(p.price_per_seat)}/seat)</option>`)
+      .join("");
+    syncOpenGroupAccess();
+    openGroupOverlay.hidden = false;
+  }
+  function closeCreateGroupModal() {
+    openGroupOverlay.hidden = true;
+  }
+  openUnmanagedBtn.addEventListener("click", openCreateGroupModal);
+  openGroupPlanSelect.addEventListener("change", syncOpenGroupAccess);
+  document.getElementById("openGroupClose").addEventListener("click", closeCreateGroupModal);
+  document.getElementById("cancelOpenGroup").addEventListener("click", closeCreateGroupModal);
+  openGroupOverlay.addEventListener("click", (e) => {
+    if (e.target.id === "openGroupOverlay") closeCreateGroupModal();
+  });
+  openGroupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("confirmOpenGroup");
+    btn.disabled = true;
+    try {
+      await Losub.rpc("admin_create_group", {
+        p_plan_id: openGroupPlanSelect.value,
+        p_access_link: openGroupAccessInput.value.trim() || null,
+      });
+      closeCreateGroupModal();
+      await loadGroups();
+    } catch (error) {
+      alert(error.message || "Couldn't open that group.");
+    }
+    btn.disabled = false;
+  });
+
   async function loadGroups() {
     try {
-      const data = await Losub.rpc("admin_list_groups");
-      allGroups = data.groups || [];
+      const [groupsData, plansData] = await Promise.all([
+        Losub.rpc("admin_list_groups"),
+        Losub.rpc("list_plans"),
+      ]);
+      allGroups = groupsData.groups || [];
+      unmanagedPlans = (plansData.plans || []).filter(p => p.kind === "login" && p.is_active);
+      openUnmanagedBtn.hidden = !unmanagedPlans.length;
       render();
     } catch (error) {
       Losub.showError(error);

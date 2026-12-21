@@ -75,6 +75,14 @@
               <input type="text" id="planName" placeholder="e.g. Spotify" required />
             </label>
             <label class="auth-field">
+              <span>Plan type</span>
+              <select id="planKind">
+                <option value="managed">Managed (a member manages the group)</option>
+                <option value="login">Unmanaged (Losub holds one shared login)</option>
+              </select>
+            </label>
+            <p class="owner-plan-hint" id="planKindHint" style="margin-top:-4px;">Managed: the first member to join can become the manager at half price and shares the invite. Unmanaged: members just join and pay; a Losub admin opens the group and adds the login details.</p>
+            <label class="auth-field">
               <span>Solo price (₦/month)</span>
               <input type="number" id="planSoloPrice" placeholder="e.g. 3200" min="1" required />
             </label>
@@ -84,20 +92,40 @@
               <span>Price per seat (₦/month)</span>
               <input type="number" id="planPricePerSeat" placeholder="e.g. 1200" min="1" required />
             </label>
-            <p class="owner-plan-hint" style="margin-top:-4px;">What each member in a group is billed, every month.</p>
+            <p class="owner-plan-hint" id="planSeatPriceHint" style="margin-top:-4px;">What each member in a group is billed, every month.</p>
+
+            <div id="planFamilyPriceGroup">
+              <label class="auth-field">
+                <span>Family plan cost (₦/month)</span>
+                <input type="number" id="planFamilyPrice" placeholder="e.g. 5000" min="1" required />
+              </label>
+              <p class="owner-plan-hint" style="margin-top:8px;">What Losub actually pays for the underlying family/group subscription.</p>
+            </div>
+
+            <div id="planLoginDetailsGroup" hidden>
+              <label class="auth-field">
+                <span>Account login details</span>
+                <textarea id="planLoginDetails" maxlength="2000" placeholder="Email: account@example.com&#10;Password: your-password&#10;Notes: Do not change the password."></textarea>
+              </label>
+              <p class="owner-plan-hint" style="margin-top:8px;">Stored for Losub admins only. Only members who have paid for a seat in a group can see these details.</p>
+            </div>
 
             <label class="auth-field">
-              <span>Family plan cost (₦/month)</span>
-              <input type="number" id="planFamilyPrice" placeholder="e.g. 5000" min="1" required />
-            </label>
-            <p class="owner-plan-hint" style="margin-top:-4px;">What Losub actually pays for the underlying family/group subscription.</p>
-
-            <label class="auth-field">
-              <span>Seats in that family plan</span>
-              <input type="number" id="planDefaultSeats" placeholder="e.g. 4" min="1" value="4" required />
+              <span id="planDefaultSeatsLabel">Seats in that family plan</span>
+              <input type="number" id="planDefaultSeats" placeholder="e.g. 4" min="1" max="20" value="4" required />
             </label>
 
             <p class="owner-plan-hint" id="planMarginPreview" style="font-weight:600;"></p>
+
+            <label class="owner-plan-checkbox" id="planOpenGroupNowWrap" hidden>
+              <input type="checkbox" id="planOpenGroupNow" checked />
+              <span>Open the first group right away so members can join immediately (locks the plan type).</span>
+            </label>
+
+            <label class="owner-plan-checkbox" id="planSyncLoginWrap" hidden>
+              <input type="checkbox" id="planSyncLoginDetails" checked />
+              <span id="planSyncLoginLabel">Also update login details in existing active group(s) and notify members.</span>
+            </label>
 
             <label class="auth-field">
               <span>Logo URL <span class="owner-plan-optional">(optional)</span></span>
