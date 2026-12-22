@@ -149,6 +149,7 @@ html:root[data-theme="dark"] .role-chip--manager {
 
 html:root[data-theme="dark"] .wallet-fund-submit:hover:not(:disabled) {
   background: #39434c;
+  color: #ffffff;
 }
 
 html:root[data-theme="dark"] .wallet-balance-card__fund-btn,
@@ -156,6 +157,29 @@ html:root[data-theme="dark"] .manager-banner__cta,
 html:root[data-theme="dark"] .wallet-mini__fund-btn {
   background: #f2f4f6;
   color: #14171a;
+}
+
+/* Primary action buttons use the inverted ink/paper tokens in dark mode.
+   Keep their label dark on the light primary surface instead of inheriting
+   the fixed white token used by some page-specific auth-submit styles. */
+html:root[data-theme="dark"] .auth-submit:not(.auth-submit--danger),
+html:root[data-theme="dark"] .admin-action-btn--primary,
+html:root[data-theme="dark"] .offer-card__cta,
+html:root[data-theme="dark"] .plan-card__cta,
+html:root[data-theme="dark"] .group-card__cta,
+html:root[data-theme="dark"] .seat-card__invite-btn,
+html:root[data-theme="dark"] .wallet-fund-submit,
+html:root[data-theme="dark"] .navbar__signup,
+html:root[data-theme="dark"] .hero__cta,
+html:root[data-theme="dark"] .sub-card__cta,
+html:root[data-theme="dark"] .how__video,
+html:root[data-theme="dark"] .store-badge,
+html:root[data-theme="dark"] .tab-bar__btn.is-active {
+  color: #14171a;
+}
+
+html:root[data-theme="dark"] .auth-submit--danger {
+  color: #ffffff;
 }
 
 html:root[data-theme="dark"] .status-pill--paid,

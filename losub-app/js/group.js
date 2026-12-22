@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     statusEl.textContent = statusLabel[g.paymentStatus] || g.paymentStatus || "—";
     statusEl.classList.add(`status-pill--${g.paymentStatus || "paid"}`);
 
-    document.getElementById("nextPaymentDate").textContent = g.nextPaymentDate || "—";
+    document.getElementById("nextPaymentDate").textContent = LosubDate.formatDate(g.nextPaymentDate);
     document.getElementById("yourPrice").textContent = fmt(g.yourPrice);
 
     document.getElementById("soloPrice").textContent = fmt(g.soloPrice);
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const isUnmanaged = g.kind === "login";
     if (isUnmanaged) {
-      document.getElementById("managerSectionTitle").textContent = "Shared login";
+      document.getElementById("managerSectionTitle").textContent = "Managed by Losub";
       document.getElementById("managerName").textContent = "Managed by Losub";
       document.getElementById("managerInitial").textContent = "L";
       document.getElementById("managerMeta").textContent = "No account manager";

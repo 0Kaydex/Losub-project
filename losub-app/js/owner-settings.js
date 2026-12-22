@@ -393,10 +393,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   async function confirmDeletePlan(id, name) {
-    if (!confirm(`Delete "${name}" from the plan catalog? This can't be undone.`)) return;
+    if (!confirm(
+      `Delete "${name}" from the plan catalog?\n\n` +
+      `This permanently deletes the plan and every linked group and member record. ` +
+      `No refunds are processed automatically. This can't be undone.`
+    )) return;
 
     try {
-      await Losub.rpc("owner_delete_plan", { p_id: id, p_force: false });
+      await Losub.rpc("owner_delete_plan", { p_id: id, p_force: true });
 
       if (editingPlanId && String(editingPlanId) === String(id)) {
         resetPlanForm();

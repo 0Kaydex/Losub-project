@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
-    return d.toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
+    return LosubDate.formatDateTime(isoString);
   }
 
   let threads = [];

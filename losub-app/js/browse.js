@@ -70,7 +70,7 @@
     row.innerHTML = featured.map(p => `
       <article class="offer-card">
         <img src="${p.logo || fallbackLogo(p.name)}" alt="${p.name}" class="offer-card__logo" style="background:${(p.color || '#111827')}1A;" />
-        <span class="offer-card__manager">${p.planKind === "login" ? "Shared login · No manager" : "Member-managed"}</span>
+        <span class="offer-card__manager">${p.planKind === "login" ? "Managed by Losub" : "Member-managed"}</span>
         <span class="offer-card__plan">Shares <strong>${p.name}</strong></span>
         <div class="offer-card__contribution">
           <span class="offer-card__contribution-label">Your contribution</span>
@@ -108,8 +108,8 @@
           ? `<button type="button" class="plan-card__cta plan-card__cta--full" data-plan-id="${p.planId}" data-join-waitlist="1">No open group — Join waitlist</button>`
           : `<button type="button" class="plan-card__cta" data-group-id="${p.groupId}">Join</button>`;
       const seatsLine = isEmptyCard
-        ? (isWaitlistCard ? "No open group yet · No manager" : "No open group yet")
-        : `${p.seatsFilled}/${p.seatsTotal} seats filled${p.planKind === "login" ? " · Shared login" : ""}`;
+        ? (isWaitlistCard ? "No open group yet · Managed by Losub" : "No open group yet")
+        : `${p.seatsFilled}/${p.seatsTotal} seats filled`;
       // Plans are always shown at the per-seat price members actually pay, never the solo price.
       const priceLine = isEmptyCard ? fmt(p.pricePerSeat) : fmt(p.price);
 

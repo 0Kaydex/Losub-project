@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <span class="seat-card__avatar">${initials(m.fullname)}</span>
         <div class="seat-card__body">
           <div class="seat-card__name">${m.fullname}</div>
-          <div class="seat-card__meta">Joined ${new Date(m.joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</div>
+          <div class="seat-card__meta">Joined ${LosubDate.formatDate(m.joined_at)}</div>
           <span class="seat-card__status seat-card__status--active">${m.payment_status === "paid" ? "Active" : m.payment_status}</span>
         </div>
         ${m.role === "manager" ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}

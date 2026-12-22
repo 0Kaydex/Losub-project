@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     doc.setFontSize(16);
     doc.text("Losub — Platform Wallet Report", 14, 18);
     doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 25);
+    doc.text(`Generated: ${LosubDate.formatDate(new Date())}`, 14, 25);
 
     let y = 40;
     doc.setFontSize(11);
@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await Losub.rpc("admin_list_transactions");
       transactions = (data.transactions || []).map(t => ({
         ...t,
-        date: new Date(t.date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }),
+        date: LosubDate.formatDate(t.date),
       }));
     } catch (error) {
       Losub.showError(error);

@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <section class="panel" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
           <div>
             <div class="admin-list__name">${escapeHtml(item.plan)} — currently managed by ${escapeHtml(item.outgoingManager)}</div>
-            <div class="admin-list__meta">Requested ${new Date(item.flaggedSince).toLocaleString("en-NG")}${item.exitReason ? ` · ${escapeHtml(item.exitReason)}` : ""}</div>
+            <div class="admin-list__meta">Requested ${LosubDate.formatDateTime(item.flaggedSince)}${item.exitReason ? ` · ${escapeHtml(item.exitReason)}` : ""}</div>
           </div>
           <div>
             <select aria-label="Select replacement manager" data-candidates-for="${item.groupId}" ${candidates.length ? "" : "disabled"}>
