@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { createDb } from "./bootstrap.mjs";
 const db = await createDb();
 const migration = (name) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations", name), "utf8");
+const migration17 = migration("0017_unmanaged_join_flow.sql");
 
 
 /* ---------- Helpers ---------- */
@@ -87,7 +88,14 @@ await test("client roles cannot call server-only functions", async () => {
 });
 await test("an anonymous user cannot call anything", async () => {
   await db.exec("set role anon");
-  try { await fails(db.query(`select public.list_plans()`), /permission denied/); } finally { await db.exec("reset role"); }
+  try {
+    await fails(db.query(`select public.list_plans()`), /permission denied/);
+    await fails(db.query(`select public.join_plan(1)`), /permission denied/);
+    await fails(db.query(`select public.admin_set_group_details(1, '', '')`), /permission denied/);
+    await fails(db.query(`select public.admin_create_group(1, null, null)`), /permission denied/);
+  } finally {
+    await db.exec("reset role");
+  }
 });
 
 console.log("\nPlans");
@@ -147,13 +155,13 @@ await test("members do not see group_count", async () => {
   const p = (await rpc("bola", "list_plans")).plans.find((x) => x.id === spotify);
   assert.equal(p.group_count, undefined);
 });
-await test("unmanaged plans need no family price, keep login details admin-only, and charge full seat price", async () => {
+await test("unmanaged plan joins place members, create separate groups, and keep logins per group", async () => {
   const id = (await rpc("ada", "admin_create_plan", {
     name: "NordVPN Shared",
     kind: "login",
     solo_price: 8000,
     price_per_seat: 2500,
-    default_seats: 3,
+    default_seats: 2,
     login_details: "user: nord@losub.test\npass: secret-123",
   })).id;
 
@@ -161,63 +169,153 @@ await test("unmanaged plans need no family price, keep login details admin-only,
   assert.equal(adminPlan.kind, "login");
   assert.equal(adminPlan.family_price, null);
   assert.equal(adminPlan.margin, null);
-  assert.equal(adminPlan.default_seats, 3);
-  assert.equal(adminPlan.login_details, "user: nord@losub.test\npass: secret-123");
+  assert.equal(adminPlan.default_seats, 2);
+  assert.equal(adminPlan.login_details, undefined);
 
   const memberPlan = (await rpc("bola", "list_plans")).plans.find((p) => p.id === id);
   assert.equal(memberPlan.login_details, undefined);
   assert.equal(memberPlan.family_price, undefined);
 
-  // Managed plans still require family_price, and switching login -> managed requires it too.
   await fails(rpc("ada", "admin_create_plan", { name: "No Fam", kind: "managed", solo_price: 100, price_per_seat: 50 }), /family_price/);
   await fails(rpc("ada", "admin_update_plan", id, { kind: "managed" }), /Family plan cost is required/);
 
-  // Audit log must never leak the login password.
-  const auditEntries = (await rpc("ada", "admin_audit_log")).entries;
-  assert.ok(!auditEntries.some((e) => (e.details || "").includes("secret-123")));
+  const g1 = (await rpc("ada", "admin_create_group", id, "user: nord@losub.test\npass: group-one", "NordVPN 1")).id;
+  assert.equal((await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g1).accessLink,
+    "user: nord@losub.test\npass: group-one");
 
-  // Opening a group without overriding access_link pulls login_details from the plan.
-  const g = (await rpc("ada", "admin_create_group", id, null, "NordVPN 1")).id;
-  assert.equal((await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g).kind, "login");
-  assert.equal((await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g).label, "NordVPN 1");
-  await rpc("ada", "admin_set_group_details", g, "user: nord@losub.test\npass: group-one", "NordVPN 1");
-  const editedGroup = (await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g);
-  assert.equal(editedGroup.label, "NordVPN 1");
-  assert.equal(editedGroup.accessLink, "user: nord@losub.test\npass: group-one");
   await fund("efe", 500000, "ps_nord");
-  const balBefore = await balance("efe");
-  await rpc("efe", "join_group", g);
-  assert.equal(await balance("efe"), balBefore - 250000, "member pays full seat price");
-  const info = await rpc("efe", "get_group", g);
-  assert.equal(info.yourRole, "member");
-  assert.equal(info.yourCharge, 2500);
-  assert.equal(info.accessLink, "user: nord@losub.test\npass: group-one");
-
-  // Updating login_details with sync_login_details updates live groups and notifies members.
-  await rpc("ada", "admin_update_plan", id, { login_details: "user: nord@losub.test\npass: rotated-999", sync_login_details: true });
-  assert.equal((await rpc("efe", "get_group", g)).accessLink, "user: nord@losub.test\npass: rotated-999");
-
-  const repeatPlan = (await rpc("ada", "admin_create_plan", {
-    name: "Repeat Login",
-    kind: "login",
-    solo_price: 5000,
-    price_per_seat: 1000,
-    default_seats: 1,
-    login_details: "user: repeat@losub.test\npass: repeat-123",
-  })).id;
-  const repeatGroup = (await rpc("ada", "admin_create_group", repeatPlan, null)).id;
-  await fund("efe", 300000, "ps_repeat_efe");
-  await rpc("efe", "join_group", repeatGroup);
-  assert.equal((await rpc("olu", "browse_groups")).groups.some((x) => x.id === repeatGroup && x.kind === "login"), true);
-  await fund("olu", 300000, "ps_repeat_olu");
+  await fund("olu", 500000, "ps_nord_olu");
+  const efeBalance = await balance("efe");
   const oluBalance = await balance("olu");
-  const nextGroup = (await rpc("olu", "join_group", repeatGroup)).id;
-  assert.notEqual(nextGroup, repeatGroup);
-  assert.equal(await balance("olu"), oluBalance - 100000);
-  assert.equal((await rpc("olu", "get_group", nextGroup)).accessLink, "user: repeat@losub.test\npass: repeat-123");
+  const first = await rpc("efe", "join_plan", id);
+  const second = await rpc("olu", "join_plan", id);
+  assert.equal(first.id, g1);
+  assert.equal(second.id, g1);
+  assert.equal(first.loginReady, true);
+  assert.equal(second.loginReady, true);
+  assert.equal(await balance("efe"), efeBalance - 250000);
+  assert.equal(await balance("olu"), oluBalance - 250000);
 
+  await fund("bola", 500000, "ps_nord_bola");
+  const bolaBalance = await balance("bola");
+  const beforeNew = await root(`select count(*)::int as n from groups where plan_id = $1`, [id]);
+  const third = await rpc("bola", "join_plan", id);
+  assert.notEqual(third.id, g1);
+  assert.equal(third.loginReady, false);
+  assert.equal(await balance("bola"), bolaBalance - 250000);
+  assert.equal(Number((await root(
+    `select count(*)::int as n from wallet_transactions where user_id = $1 and description = $2`,
+    [ids.bola, "NordVPN Shared seat payment"]
+  ))[0].n), 1);
+  const afterNew = await root(`select count(*)::int as n from groups where plan_id = $1`, [id]);
+  assert.equal(afterNew[0].n, beforeNew[0].n + 1);
+  const g2 = third.id;
+  const group2 = (await rpc("ada", "admin_list_groups")).groups.find((x) => x.id === g2);
+  assert.equal(group2.label, "NordVPN Shared 2");
+  assert.equal(group2.accessLink, null);
+
+  const adminNotice = "NordVPN Shared group 2 needs login details.";
+  const adminNotices = await root(
+    `select user_id from notifications where text = $1 order by user_id`,
+    [adminNotice]
+  );
+  assert.deepEqual(adminNotices.map((x) => x.user_id).sort(), [ids.ada, ids.olu].sort());
+
+  const pending = await rpc("bola", "get_group", g2);
+  assert.equal(pending.loginPending, true);
+  assert.equal(pending.accessLink, null);
+
+  const efeNoticeBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.efe]))[0].n);
+  const oluNoticeBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.olu]))[0].n);
+  const bolaNoticeBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.bola]))[0].n);
+  await rpc("ada", "admin_set_group_details", g2, "user: nord@losub.test\npass: group-two", "NordVPN 2");
+  assert.equal((await rpc("bola", "get_group", g2)).accessLink, "user: nord@losub.test\npass: group-two");
+  assert.equal((await rpc("efe", "get_group", g1)).accessLink, "user: nord@losub.test\npass: group-one");
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.efe]))[0].n), efeNoticeBefore);
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.olu]))[0].n), oluNoticeBefore);
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.bola]))[0].n), bolaNoticeBefore + 1);
+  assert.equal((await root(`select text from notifications where user_id = $1 order by id desc limit 1`, [ids.bola]))[0].text,
+    "Your login details are ready.");
+
+  const efeEditBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.efe]))[0].n);
+  const oluEditBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.olu]))[0].n);
+  const bolaEditBefore = Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.bola]))[0].n);
+  await rpc("ada", "admin_set_group_details", g1, "user: nord@losub.test\npass: edited-one", "NordVPN 1");
+  assert.equal((await rpc("efe", "get_group", g1)).accessLink, "user: nord@losub.test\npass: edited-one");
+  assert.equal((await rpc("bola", "get_group", g2)).accessLink, "user: nord@losub.test\npass: group-two");
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.efe]))[0].n), efeEditBefore + 1);
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.olu]))[0].n), oluEditBefore + 1);
+  assert.equal(Number((await root(`select count(*)::int as n from notifications where user_id = $1`, [ids.bola]))[0].n), bolaEditBefore);
+  const auditEntries = (await rpc("ada", "admin_audit_log")).entries;
+  assert.ok(!auditEntries.some((e) => (e.details || "").includes("edited-one")));
+
+  await rpc("ada", "admin_update_plan", id, {
+    login_details: "user: nord@losub.test\npass: ignored",
+    sync_login_details: true,
+  });
+  assert.equal((await rpc("efe", "get_group", g1)).accessLink, "user: nord@losub.test\npass: edited-one");
+  assert.equal((await rpc("bola", "get_group", g2)).accessLink, "user: nord@losub.test\npass: group-two");
+
+  const browseStart = migration17.indexOf("create or replace function public.browse_groups");
+  const browseEnd = migration17.indexOf("create or replace function public.join_waitlist");
+  await db.exec(migration17.slice(browseStart, browseEnd));
+  const browsed = await rpc("olu", "browse_groups");
+  assert.equal(browsed.groups.some((x) => x.kind === "login"), false);
+  await fails(rpc("bola", "join_plan", spotify), /Use the group list/);
+  const joinGroupStart = migration17.indexOf("create or replace function public.join_group");
+  const joinGroupEnd = migration17.indexOf("create or replace function public.browse_groups");
+  await db.exec(migration17.slice(joinGroupStart, joinGroupEnd));
+  await fails(rpc("chi", "join_group", g1), /Join this plan from the plans list/);
+  await fails(rpc("chi", "join_waitlist", id), /Unmanaged plans don't use a waitlist/);
+  await fails(rpc("ada", "admin_create_group", spotify, null, null), /Admins only open groups for unmanaged plans/);
+
+  const orderPlan = (await rpc("ada", "admin_create_plan", {
+    name: "Order Login", kind: "login", solo_price: 5000, price_per_seat: 1000, default_seats: 2,
+  })).id;
+  const readyOne = (await rpc("ada", "admin_create_group", orderPlan, "ready-one", "Order 1")).id;
+  const emptyOne = (await rpc("ada", "admin_create_group", orderPlan, null, "Order 2")).id;
+  const readyTwo = (await rpc("ada", "admin_create_group", orderPlan, "ready-two", "Order 3")).id;
+  await rpc("efe", "join_plan", orderPlan);
+  await rpc("olu", "join_plan", orderPlan);
+  assert.equal((await rpc("efe", "get_group", readyOne)).id, readyOne);
+  assert.equal((await rpc("olu", "get_group", readyOne)).id, readyOne);
+  const orderThird = await rpc("bola", "join_plan", orderPlan);
+  assert.equal(orderThird.id, readyTwo);
+  assert.notEqual(orderThird.id, emptyOne);
+
+  await rpc("efe", "leave_group", g1);
+  const groupCountBeforeLeaveJoin = Number((await root(`select count(*)::int as n from groups where plan_id = $1`, [id]))[0].n);
+  await fund("femi", 500000, "ps_nord_femi");
+  const filledAfterLeave = await rpc("femi", "join_plan", id);
+  assert.equal(filledAfterLeave.id, g1);
+  const groupCountAfterLeaveJoin = Number((await root(`select count(*)::int as n from groups where plan_id = $1`, [id]))[0].n);
+  assert.equal(groupCountAfterLeaveJoin, groupCountBeforeLeaveJoin);
+
+  const lowPlan = (await rpc("ada", "admin_create_plan", {
+    name: "Low Balance Login", kind: "login", solo_price: 5000, price_per_seat: 1000, default_seats: 2,
+  })).id;
+  await root(`update wallets set balance_kobo = 0 where user_id = $1`, [ids.chi]);
+  const lowBefore = Number((await root(`select count(*)::int as n from groups where plan_id = $1`, [lowPlan]))[0].n);
+  await fails(rpc("chi", "join_plan", lowPlan), /Insufficient wallet balance/);
+  const lowAfter = Number((await root(`select count(*)::int as n from groups where plan_id = $1`, [lowPlan]))[0].n);
+  assert.equal(lowAfter, lowBefore);
+  assert.equal(await balance("chi"), 0);
+  assert.equal(Number((await root(`select count(*)::int as n from group_members gm join groups g on g.id = gm.group_id where g.plan_id = $1`, [lowPlan]))[0].n), 0);
+
+  await fails(rpc("olu", "join_plan", id), /You already have a seat on this plan/);
+  await fails(rpc("bola", "admin_set_group_details", g1, "x", "x"), /Admin access required/);
+  await fails(rpc("bola", "admin_create_group", id, null, null), /Admin access required/);
+
+  await rpc("olu", "owner_delete_plan", orderPlan, true);
+  await rpc("olu", "owner_delete_plan", lowPlan, true);
   await rpc("olu", "owner_delete_plan", id, true);
-  await rpc("olu", "owner_delete_plan", repeatPlan, true);
+
+  await root(`delete from wallet_transactions where user_id in ($1,$2,$3,$4,$5,$6,$7)`,
+    [ids.olu, ids.ada, ids.bola, ids.chi, ids.dayo, ids.efe, ids.femi]);
+  await root(`update wallets set balance_kobo = 0 where user_id in ($1,$2,$3,$4,$5,$6,$7)`,
+    [ids.olu, ids.ada, ids.bola, ids.chi, ids.dayo, ids.efe, ids.femi]);
+  await root(`delete from notifications where user_id in ($1,$2,$3,$4,$5,$6,$7)`,
+    [ids.olu, ids.ada, ids.bola, ids.chi, ids.dayo, ids.efe, ids.femi]);
 });
 
 console.log("\nWallet");
@@ -376,13 +474,13 @@ await test("price changes update live groups and notify members", async () => {
   await rpc("ada", "admin_update_plan", spotify, { price_per_seat: 800 });
 });
 await test("admins open Losub-run groups for login plans; members join and see the details the admin sets", async () => {
-  await fails(rpc("bola", "admin_create_group", capcut, null), /Admin access required/, "PT403");
-  const g = (await rpc("ada", "admin_create_group", capcut, "user: demo / pass: 1234")).id;
+  await fails(rpc("bola", "admin_create_group", capcut, null, null), /Admin access required/, "PT403");
+  const g = (await rpc("ada", "admin_create_group", capcut, "user: demo / pass: 1234", "CapCut 1")).id;
   await fund("dayo", 500000, "ps_cap");
-  await rpc("dayo", "join_group", g);
+  await rpc("dayo", "join_plan", capcut);
   assert.equal((await rpc("dayo", "get_group", g)).accessLink, "user: demo / pass: 1234");
   assert.equal((await rpc("dayo", "get_group", g)).yourRole, "member");
-  await rpc("ada", "set_access_link", g, "user: demo / pass: 5678");
+  await rpc("ada", "admin_set_group_details", g, "user: demo / pass: 5678", "CapCut 1");
   assert.equal((await rpc("dayo", "get_group", g)).accessLink, "user: demo / pass: 5678");
   assert.equal((await rpc("ada", "get_group_members", g)).members.length, 1);
   await rpc("dayo", "leave_group", g);
