@@ -17,6 +17,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   let members = [];
   let pendingRemoveId = null;
 
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
+
   document.getElementById("messagesBtn")?.addEventListener("click", () => {
     window.location.href = `/messages?group=${groupId}`;
   });
@@ -27,9 +33,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const pct = Math.min(100, Math.round((filled / group.seatsTotal) * 100));
 
     document.getElementById("groupSummary").innerHTML = `
-      <img src="${group.logo || fallbackLogo(group.plan)}" alt="${group.plan}" class="group-summary__icon" style="background:${(group.color || '#111827')}1A;" />
+      <img src="${escapeHtml(group.logo || fallbackLogo(group.plan))}" alt="${escapeHtml(group.plan)}" class="group-summary__icon" style="background:${escapeHtml((group.color || '#111827') + '1A')};" />
       <div class="group-summary__info">
-        <div class="group-summary__name">${group.plan}</div>
+        <div class="group-summary__name">${escapeHtml(group.plan)}</div>
         <div class="group-summary__role">You're the account manager</div>
         <div class="group-summary__progress">
           <div class="group-summary__progress-bar" style="width:${pct}%;"></div>
@@ -44,7 +50,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function fallbackLogo(name) {
-    return `https://cdn.simpleicons.org/${name.toLowerCase().replace(/\s+/g, "")}/6B7280`;
+    return `https://cdn.simpleicons.org/${encodeURIComponent(String(name).toLowerCase().replace(/\s+/g, ""))}/6B7280`;
   }
 
   // ---------- Seat grid ----------
@@ -54,11 +60,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let html = members.map(m => `
       <div class="seat-card">
-        <span class="seat-card__avatar">${initials(m.fullname)}</span>
+        <span class="seat-card__avatar">${escapeHtml(initials(m.fullname))}</span>
         <div class="seat-card__body">
-          <div class="seat-card__name">${m.fullname}</div>
+          <div class="seat-card__name">${escapeHtml(m.fullname)}</div>
           <div class="seat-card__meta">Joined ${LosubDate.formatDate(m.joined_at)}</div>
-          <span class="seat-card__status seat-card__status--active">${m.payment_status === "paid" ? "Active" : m.payment_status}</span>
+          <span class="seat-card__status seat-card__status--active">${m.payment_status === "paid" ? "Active" : escapeHtml(m.payment_status)}</span>
         </div>
         ${m.role === "manager" ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}
       </div>
@@ -208,10 +214,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Initial load ----------
   async function loadGroup() {
     try {
-      const [groupData, membersData] = await Promise.all([
-        Losub.rpc("get_group", { p_id: groupId }),
-        Losub.rpc("get_group_members", { p_id: groupId }),
-      ]);
+      const groupData = await Losub.rpc("get_group", { p_id: groupId });
+      if (groupData.kind === "login" || groupData.yourRole !== "manager") {
+        window.location.href = "/dashboard";
+        return;
+      }
+      const membersData = await Losub.rpc("get_group_members", { p_id: groupId });
       group = groupData;
       members = membersData.members || [];
 

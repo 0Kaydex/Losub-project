@@ -102,14 +102,6 @@
               <p class="owner-plan-hint" style="margin-top:8px;">What Losub actually pays for the underlying family/group subscription.</p>
             </div>
 
-            <div id="planLoginDetailsGroup" hidden>
-              <label class="auth-field">
-                <span>Account login details</span>
-                <textarea id="planLoginDetails" maxlength="2000" placeholder="Email: account@example.com&#10;Password: your-password&#10;Notes: Do not change the password."></textarea>
-              </label>
-              <p class="owner-plan-hint" style="margin-top:8px;">Stored for Losub admins only. Only members who have paid for a seat in a group can see these details.</p>
-            </div>
-
             <label class="auth-field">
               <span id="planDefaultSeatsLabel">Seats in that family plan</span>
               <input type="number" id="planDefaultSeats" placeholder="e.g. 4" min="1" max="20" value="4" required />
@@ -120,11 +112,6 @@
             <label class="owner-plan-checkbox" id="planOpenGroupNowWrap" hidden>
               <input type="checkbox" id="planOpenGroupNow" checked />
               <span>Open the first group right away so members can join immediately (locks the plan type).</span>
-            </label>
-
-            <label class="owner-plan-checkbox" id="planSyncLoginWrap" hidden>
-              <input type="checkbox" id="planSyncLoginDetails" checked />
-              <span id="planSyncLoginLabel">Also update login details in existing active group(s) and notify members.</span>
             </label>
 
             <label class="auth-field">

@@ -13,6 +13,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   const statusLabel = { paid: "Paid", pending: "Pending", defaulted: "Defaulted" };
   const fmt = n => `₦${n.toLocaleString()}`;
 
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
+
   async function loadGroupNotifications() {
     // Notifications aren't tied to a specific group yet, so this shows your
     // most recent notifications generally rather than filtered to this group.
@@ -36,7 +42,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <li class="notif-item ${n.read ? 'is-read' : ''}">
           <span class="notif-item__dot"></span>
           <div class="notif-item__body">
-            <p>${n.link ? `<a href="${n.link}" target="_blank" rel="noopener">${n.text}</a>` : n.text}</p>
+            <p>${n.link ? `<a href="${escapeHtml(n.link)}" target="_blank" rel="noopener">${escapeHtml(n.text)}</a>` : escapeHtml(n.text)}</p>
           </div>
         </li>
       `).join("");
@@ -79,15 +85,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     document.getElementById("messageGroupLink").href = `/messages?group=${groupId}`;
 
-    if (g.accessLink) {
+    if (isUnmanaged) {
       document.getElementById("accessPanel").hidden = false;
       const linkOut = document.getElementById("accessLinkOut");
       const detailsText = document.getElementById("accessDetailsText");
       const copyBtn = document.getElementById("copyAccessDetailsBtn");
-      const isHttpUrl = /^https?:\/\/\S+$/i.test(g.accessLink.trim());
-
-      if (isUnmanaged) {
-        document.getElementById("accessPanelTitle").textContent = "Login details";
+      document.getElementById("accessPanelTitle").textContent = "Login details";
+      if (g.loginPending) {
+        document.getElementById("accessPanelNote").textContent =
+          "Your login details are being prepared. We'll notify you as soon as they're ready.";
+        detailsText.hidden = true;
+        copyBtn.hidden = true;
+        linkOut.hidden = true;
+      } else if (g.accessLink) {
         document.getElementById("accessPanelNote").textContent =
           "Keep these shared account login details private. They are only visible while your payment is up to date.";
         detailsText.textContent = g.accessLink;
@@ -102,16 +112,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             alert("Select the text above and copy it.");
           }
         });
+        const isHttpUrl = /^https?:\/\/\S+$/i.test(g.accessLink.trim());
         if (isHttpUrl) {
           linkOut.href = g.accessLink.trim();
           linkOut.hidden = false;
         } else {
           linkOut.hidden = true;
         }
-      } else {
-        linkOut.href = g.accessLink;
-        linkOut.hidden = false;
       }
+    } else if (g.accessLink) {
+      document.getElementById("accessPanel").hidden = false;
+      const linkOut = document.getElementById("accessLinkOut");
+      linkOut.href = g.accessLink;
+      linkOut.hidden = false;
     }
 
     loadGroupNotifications();

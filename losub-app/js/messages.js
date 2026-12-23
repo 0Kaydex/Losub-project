@@ -10,6 +10,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   function fmt(n) { return `₦${n.toLocaleString()}`; }
 
   let toastTimer = null;
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
   function showToast(msg) {
     const toast = document.getElementById("msgToast");
     toast.textContent = msg;
@@ -57,10 +62,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       list.innerHTML = groups.map(g => `
         <button type="button" class="msg-group-card" data-id="${g.id}">
-          <img src="${g.logo || fallbackLogo(g.plan)}" alt="" class="msg-group-card__icon" style="background:${(g.color || '#111827')}1A;" />
+          <img src="${escapeHtml(g.logo || fallbackLogo(g.plan))}" alt="" class="msg-group-card__icon" style="background:${escapeHtml((g.color || '#111827') + '1A')};" />
           <div class="msg-group-card__body">
-            <div class="msg-group-card__name">${g.plan}</div>
-            <div class="msg-group-card__role">${g.kind === "login" ? "Managed by Losub" : (g.role === "manager" ? "You manage this group" : `Managed by ${g.manager}`)}</div>
+            <div class="msg-group-card__name">${escapeHtml(g.plan)}</div>
+            <div class="msg-group-card__role">${g.kind === "login" ? "Managed by Losub" : (g.role === "manager" ? "You manage this group" : `Managed by ${escapeHtml(g.manager)}`)}</div>
           </div>
           <span class="msg-group-card__badge">${g.kind === "login" ? "Member" : (g.role === "manager" ? "Manager" : "Member")}</span>
         </button>

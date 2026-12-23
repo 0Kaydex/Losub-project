@@ -25,8 +25,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     return allGroups.filter(g => {
       const matchesStatus =
         currentStatus === "all" ||
-        (currentStatus === "exit_requested" ? g.exitRequested : g.status === currentStatus);
+        (currentStatus === "exit_requested"
+          ? g.exitRequested
+          : currentStatus === "needs_login"
+            ? g.kind === "login" && !g.accessLink
+            : g.status === currentStatus);
       const matchesSearch =
+        (g.label || g.plan).toLowerCase().includes(searchTerm.toLowerCase()) ||
         g.plan.toLowerCase().includes(searchTerm.toLowerCase()) ||
         g.manager.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesStatus && matchesSearch;
@@ -49,6 +54,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     body.innerHTML = visible.map(g => {
       const isUnmanaged = g.kind === "login";
       const managerDisplay = isUnmanaged ? "Losub (no manager)" : escapeHtml(g.manager);
+      const needsLogin = isUnmanaged && !g.accessLink;
       return `
       <tr class="${String(g.id) === String(highlightId) ? 'admin-table__row--highlight' : ''}">
         <td>${escapeHtml(g.label || g.plan)}${isUnmanaged ? ` <span style="font-size:11px;font-weight:600;color:var(--ink-soft);">· Unmanaged</span>` : ""}</td>
@@ -57,6 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <td>${fmt(g.monthlyRevenue)}</td>
         <td>
           <span class="status-pill status-pill--${statusClass[g.status] || 'paid'}">${statusLabel[g.status] || g.status}</span>
+          ${needsLogin ? `<span class="status-pill status-pill--danger">Needs login</span>` : ""}
           ${g.exitRequested ? `<span class="status-pill status-pill--danger" title="${g.exitReason ? escapeHtml(g.exitReason) : ''}">Exit requested</span>` : ""}
         </td>
         <td>
@@ -66,6 +73,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       </tr>
     `;
     }).join("");
+
+    if (highlightId) {
+      requestAnimationFrame(() => {
+        body.querySelector(".admin-table__row--highlight")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
   }
 
   document.getElementById("groupSearch").addEventListener("input", (e) => {
@@ -141,7 +154,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function syncOpenGroupAccess() {
     const selected = unmanagedPlans.find(p => String(p.id) === String(openGroupPlanSelect.value));
-    openGroupAccessInput.value = selected?.login_details || "";
+    openGroupAccessInput.value = "";
     const usedLabels = new Set(allGroups.map(g => g.label?.toLowerCase()));
     let number = (selected?.group_count || 0) + 1;
     while (usedLabels.has(`${selected?.name || "Group"} ${number}`.toLowerCase())) number++;
@@ -176,52 +189,53 @@ document.addEventListener("DOMContentLoaded", async () => {
         p_label: openGroupLabelInput.value.trim() || null,
       });
 
-      // ---------- Edit unmanaged group details ----------
-      const editOverlay = document.getElementById("editGroupOverlay");
-      const editForm = document.getElementById("editGroupForm");
-      const editLabelInput = document.getElementById("editGroupLabelInput");
-      const editAccessInput = document.getElementById("editGroupAccessInput");
-
-      function openEditModal(id) {
-        const group = allGroups.find(g => String(g.id) === String(id));
-        if (!group) return;
-        pendingEditId = group.id;
-        document.getElementById("editGroupSub").textContent =
-          `Assign a unique label and login details to ${group.plan}.`;
-        editLabelInput.value = group.label || group.plan;
-        editAccessInput.value = group.accessLink || "";
-        editOverlay.hidden = false;
-      }
-      function closeEditModal() {
-        editOverlay.hidden = true;
-        pendingEditId = null;
-      }
-      document.getElementById("editGroupClose").addEventListener("click", closeEditModal);
-      document.getElementById("cancelEditGroup").addEventListener("click", closeEditModal);
-      editOverlay.addEventListener("click", (e) => {
-        if (e.target.id === "editGroupOverlay") closeEditModal();
-      });
-      editForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("confirmEditGroup");
-        btn.disabled = true;
-        try {
-          await Losub.rpc("admin_set_group_details", {
-            p_id: pendingEditId,
-            p_access_link: editAccessInput.value.trim(),
-            p_label: editLabelInput.value.trim(),
-          });
-          closeEditModal();
-          await loadGroups();
-        } catch (error) {
-          alert(error.message || "Couldn't update that group.");
-        }
-        btn.disabled = false;
-      });
       closeCreateGroupModal();
       await loadGroups();
     } catch (error) {
       alert(error.message || "Couldn't open that group.");
+    }
+    btn.disabled = false;
+  });
+
+  // ---------- Edit unmanaged group details ----------
+  const editOverlay = document.getElementById("editGroupOverlay");
+  const editForm = document.getElementById("editGroupForm");
+  const editLabelInput = document.getElementById("editGroupLabelInput");
+  const editAccessInput = document.getElementById("editGroupAccessInput");
+
+  function openEditModal(id) {
+    const group = allGroups.find(g => String(g.id) === String(id));
+    if (!group) return;
+    pendingEditId = group.id;
+    document.getElementById("editGroupSub").textContent =
+      `Assign a unique label and login details to ${group.plan}.`;
+    editLabelInput.value = group.label || group.plan;
+    editAccessInput.value = group.accessLink || "";
+    editOverlay.hidden = false;
+  }
+  function closeEditModal() {
+    editOverlay.hidden = true;
+    pendingEditId = null;
+  }
+  document.getElementById("editGroupClose").addEventListener("click", closeEditModal);
+  document.getElementById("cancelEditGroup").addEventListener("click", closeEditModal);
+  editOverlay.addEventListener("click", (e) => {
+    if (e.target.id === "editGroupOverlay") closeEditModal();
+  });
+  editForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("confirmEditGroup");
+    btn.disabled = true;
+    try {
+      await Losub.rpc("admin_set_group_details", {
+        p_id: pendingEditId,
+        p_access_link: editAccessInput.value.trim(),
+        p_label: editLabelInput.value.trim(),
+      });
+      closeEditModal();
+      await loadGroups();
+    } catch (error) {
+      alert(error.message || "Couldn't update that group.");
     }
     btn.disabled = false;
   });

@@ -10,11 +10,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const ownerSettingsList = document.getElementById("ownerSettingsList");
   const ownerSettingsMessage = document.getElementById("ownerSettingsMessage");
 
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
+
   // ---------- Account info (from local session, always available) ----------
   accountInfoList.innerHTML = `
-    <li><div class="admin-list__name">Name</div><div class="admin-list__meta">${user.fullname}</div></li>
-    <li><div class="admin-list__name">Email</div><div class="admin-list__meta">${user.email}</div></li>
-    <li><div class="admin-list__name">Role</div><div class="admin-list__meta">${user.role}</div></li>
+    <li><div class="admin-list__name">Name</div><div class="admin-list__meta">${escapeHtml(user.fullname)}</div></li>
+    <li><div class="admin-list__name">Email</div><div class="admin-list__meta">${escapeHtml(user.email)}</div></li>
+    <li><div class="admin-list__name">Role</div><div class="admin-list__meta">${escapeHtml(user.role)}</div></li>
   `;
 
   // ---------- Supabase health check ----------
@@ -105,15 +111,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const planSeatPriceHint = document.getElementById("planSeatPriceHint");
   const planFamilyPriceGroup = document.getElementById("planFamilyPriceGroup");
   const planFamilyPriceInput = document.getElementById("planFamilyPrice");
-  const planLoginDetailsGroup = document.getElementById("planLoginDetailsGroup");
-  const planLoginDetailsInput = document.getElementById("planLoginDetails");
   const planDefaultSeatsLabel = document.getElementById("planDefaultSeatsLabel");
   const planMarginPreview = document.getElementById("planMarginPreview");
   const planOpenGroupNowWrap = document.getElementById("planOpenGroupNowWrap");
   const planOpenGroupNowInput = document.getElementById("planOpenGroupNow");
-  const planSyncLoginWrap = document.getElementById("planSyncLoginWrap");
-  const planSyncLoginInput = document.getElementById("planSyncLoginDetails");
-  const planSyncLoginLabel = document.getElementById("planSyncLoginLabel");
   let editingGroupCount = 0;
 
   // Toggle form fields so managed plans stay unchanged and unmanaged plans capture login details instead of family cost.
@@ -122,10 +123,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     planFamilyPriceGroup.hidden = isUnmanaged;
     planFamilyPriceInput.disabled = isUnmanaged;
     planFamilyPriceInput.required = !isUnmanaged;
-
-    planLoginDetailsGroup.hidden = !isUnmanaged;
-    planLoginDetailsInput.disabled = !isUnmanaged;
-    planLoginDetailsInput.required = isUnmanaged;
 
     planDefaultSeatsLabel.textContent = isUnmanaged ? "People per group" : "Seats in that family plan";
     planSeatPriceHint.textContent = isUnmanaged
@@ -141,11 +138,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const showOpenNow = isUnmanaged && !editingPlanId;
     planOpenGroupNowWrap.hidden = !showOpenNow;
-    const showSyncLogin = isUnmanaged && !!editingPlanId && editingGroupCount > 0;
-    planSyncLoginWrap.hidden = !showSyncLogin;
-    if (showSyncLogin) {
-      planSyncLoginLabel.textContent = `Also update login details in the ${editingGroupCount} existing group${editingGroupCount === 1 ? "" : "s"} and notify members.`;
-    }
 
     if (!editingPlanId && planFormHint) {
       planFormHint.textContent = isUnmanaged
@@ -172,7 +164,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("planDefaultSeats").value = 4;
     planMarginPreview.textContent = "";
     planOpenGroupNowInput.checked = true;
-    planSyncLoginInput.checked = true;
     setKindLock(0);
     updateKindFields();
     if (planFormTitle) planFormTitle.textContent = "Add a plan";
@@ -198,7 +189,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("planSoloPrice").value = p.solo_price;
     document.getElementById("planPricePerSeat").value = p.price_per_seat ?? "";
     planFamilyPriceInput.value = p.family_price ?? "";
-    planLoginDetailsInput.value = p.login_details || "";
     document.getElementById("planDefaultSeats").value = p.default_seats ?? 4;
     document.getElementById("planLogo").value = p.logo || "";
     document.getElementById("planColor").value = p.color || "";
@@ -233,7 +223,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           ? `₦${p.price_per_seat.toLocaleString()}/seat × ${p.default_seats} ${isUnmanaged ? "people" : "seats"}`
           : "Seat price not set";
         const extraLine = isUnmanaged
-          ? (p.login_details ? ` · <span style="color:#1E8A46;font-weight:600;">Login saved</span>` : ` · <span style="color:#C0392B;font-weight:600;">No login set</span>`)
+          ? ""
           : (p.margin != null ? ` · <strong>₦${p.margin.toLocaleString()}/mo margin</strong>` : "");
         const canEdit = true;
         const ownerTag = p.owner_id == null
@@ -245,13 +235,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `
           <li>
             <div>
-              <div class="admin-list__name">${p.name} <span style="font-size:11px;font-weight:600;color:var(--ink-soft);">· ${kindLabel(p.kind)}</span></div>
+              <div class="admin-list__name">${escapeHtml(p.name)} <span style="font-size:11px;font-weight:600;color:var(--ink-soft);">· ${escapeHtml(kindLabel(p.kind))}</span></div>
               <div class="admin-list__meta">₦${p.solo_price.toLocaleString()}/mo solo · ${seatLine}${extraLine}${ownerTag}</div>
             </div>
             <div style="display: flex; gap: 8px;">
               ${canEdit ? `
                 <button type="button" class="admin-action-btn owner-edit-plan-btn" data-id="${p.id}">Edit</button>
-                <button type="button" class="admin-action-btn admin-action-btn--danger owner-delete-plan-btn" data-id="${p.id}" data-name="${p.name}">Delete</button>
+                <button type="button" class="admin-action-btn admin-action-btn--danger owner-delete-plan-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Delete</button>
               ` : `
                 <button type="button" class="admin-action-btn" disabled title="Only the plan creator or an admin can edit this plan" style="opacity:0.5;cursor:not-allowed;">Edit</button>
                 <button type="button" class="admin-action-btn admin-action-btn--danger" disabled title="Only the plan creator or an admin can delete this plan" style="opacity:0.5;cursor:not-allowed;">Delete</button>
@@ -303,7 +293,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const solo_price = Number(document.getElementById("planSoloPrice").value);
     const price_per_seat = Number(document.getElementById("planPricePerSeat").value);
     const family_price = Number(planFamilyPriceInput.value);
-    const login_details = planLoginDetailsInput.value.trim();
     const default_seats = Number(document.getElementById("planDefaultSeats").value);
     const logo = document.getElementById("planLogo").value.trim() || null;
     const color = document.getElementById("planColor").value.trim() || null;
@@ -332,16 +321,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       addPlanMessage.hidden = false;
       return;
     }
-    if (isUnmanaged && !login_details) {
-      addPlanMessage.textContent = "Enter the account login details for this unmanaged plan.";
-      addPlanMessage.className = "auth-message auth-message--error";
-      addPlanMessage.hidden = false;
-      return;
-    }
-
     const wasEditing = !!editingPlanId;
     const shouldOpenGroup = isUnmanaged && !wasEditing && planOpenGroupNowInput.checked;
-    const shouldSyncLogin = isUnmanaged && wasEditing && editingGroupCount > 0 && planSyncLoginInput.checked;
 
     addPlanSubmit.disabled = true;
     addPlanSubmit.textContent = wasEditing ? "Saving…" : "Adding…";
@@ -349,10 +330,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       const plan = { name, solo_price, price_per_seat, default_seats, logo, color };
       if (!planKindSelect.disabled) plan.kind = kind;
-      if (isUnmanaged) {
-        plan.login_details = login_details;
-        if (shouldSyncLogin) plan.sync_login_details = true;
-      } else {
+      if (!isUnmanaged) {
         plan.family_price = family_price;
       }
 
@@ -365,7 +343,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (shouldOpenGroup && data.id) {
         try {
-          await Losub.rpc("admin_create_group", { p_plan_id: data.id, p_access_link: login_details });
+          await Losub.rpc("admin_create_group", { p_plan_id: data.id, p_access_link: null, p_label: null });
           msg += " First group opened — members can join right away.";
         } catch (groupError) {
           msg += ` (Could not open the first group yet: ${groupError.message || "try from Admin → Groups."})`;

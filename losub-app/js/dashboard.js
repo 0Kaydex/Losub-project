@@ -39,6 +39,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   let groups = [];
   let walletBalance = 0;
 
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
+
   // ---------- Stats row ----------
   function renderStats() {
     document.getElementById("statActivePlans").textContent = groups.length;
@@ -76,10 +82,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         <article class="group-card">
           <div class="group-card__top">
             <div class="group-card__plan">
-              <img src="${logoFor(g)}" alt="${g.plan}" class="group-card__logo" style="background:${(g.color || '#111827')}1A;" />
-              <h3>${g.plan}</h3>
+              <img src="${escapeHtml(logoFor(g))}" alt="${escapeHtml(g.plan)}" class="group-card__logo" style="background:${escapeHtml((g.color || '#111827') + '1A')};" />
+              <h3>${escapeHtml(g.plan)}</h3>
             </div>
-            <span class="group-card__role group-card__role--${g.role}">${g.kind === "login" ? "Managed by Losub" : (roleLabel[g.role] || g.role)}</span>
+            <span class="group-card__role group-card__role--${escapeHtml(g.role)}">${g.kind === "login" ? "Managed by Losub" : (roleLabel[g.role] || escapeHtml(g.role))}</span>
           </div>
 
           <div>
@@ -93,7 +99,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
           <div class="group-card__meta">
             <span>Your payment</span>
-            <span class="status-pill status-pill--${g.paymentStatus}">${statusLabel[g.paymentStatus] || "—"}</span>
+            <span class="status-pill status-pill--${escapeHtml(g.paymentStatus)}">${statusLabel[g.paymentStatus] || "—"}</span>
           </div>
 
           <div class="group-card__date">
@@ -101,8 +107,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             <strong>${LosubDate.formatDate(g.nextPaymentDate)}</strong>
           </div>
 
-          <a href="${g.role === 'manager' ? '/manage-group' : '/groups'}?id=${g.id}" class="group-card__cta">
-            ${g.role === 'manager' ? 'Manage group' : 'View group'}
+          <a href="${g.kind === 'login' ? '/groups' : (g.role === 'manager' ? '/manage-group' : '/groups')}?id=${g.id}" class="group-card__cta">
+            ${g.kind === 'login' ? 'View group' : (g.role === 'manager' ? 'Manage group' : 'View group')}
           </a>
         </article>
       `;
@@ -123,7 +129,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       <li class="notif-item ${n.read ? 'is-read' : ''}" data-id="${n.id}">
         <span class="notif-item__dot"></span>
         <div class="notif-item__body">
-          <p>${n.link ? `<a href="${n.link}" target="_blank" rel="noopener">${n.text}</a>` : n.text}</p>
+          <p>${n.link ? `<a href="${escapeHtml(n.link)}" target="_blank" rel="noopener">${escapeHtml(n.text)}</a>` : escapeHtml(n.text)}</p>
           <span class="notif-item__time">${timeAgo(n.created_at)}</span>
         </div>
       </li>
@@ -144,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     empty.hidden = true;
     list.innerHTML = waitlist.map(item => `
       <li class="waitlist-item">
-        <span><span class="waitlist-item__plan">${item.plan}</span><br><span class="waitlist-item__pos">Position ${item.position}</span></span>
+        <span><span class="waitlist-item__plan">${escapeHtml(item.plan)}</span><br><span class="waitlist-item__pos">Position ${item.position}</span></span>
         <button type="button" class="dash__link" data-plan-id="${item.planId}">Leave</button>
       </li>
     `).join("");
