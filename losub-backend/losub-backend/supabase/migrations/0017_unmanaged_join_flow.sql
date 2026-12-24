@@ -106,6 +106,56 @@ begin
   );
 end $$;
 
+create or replace function public.create_group(p_plan_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := public.require_user();
+  p public.plans;
+  v_pct bigint := public.setting('manager_charge_percent');
+  v_charge bigint;
+  v_balance bigint;
+  v_group bigint;
+begin
+  select * into p from public.plans where id = p_plan_id and is_active for share;
+  if not found then
+    raise exception 'Plan not found.' using errcode = 'PT404';
+  end if;
+  if p.kind <> 'managed' then
+    raise exception 'Only Losub can open groups for this plan.';
+  end if;
+  if exists (
+    select 1
+      from public.group_members gm
+      join public.groups g on g.id = gm.group_id
+     where gm.user_id = v_uid
+       and g.plan_id = p.id
+       and g.status = 'active'
+  ) then
+    raise exception 'You are already a member of this plan.';
+  end if;
+  if public.setting('require_manager_verification') = 1
+     and not exists (select 1 from public.verifications where user_id = v_uid and status = 'approved') then
+    raise exception 'Your identity must be verified before you can manage a group.' using errcode = 'PT403';
+  end if;
+
+  v_charge := round(p.price_per_seat_kobo * v_pct / 100.0);
+  select balance_kobo into v_balance from public.wallets where user_id = v_uid;
+  if v_balance < v_charge then
+    raise exception 'Insufficient wallet balance. Starting this group costs % (% of the seat price) as manager. Fund your wallet first.',
+      public.naira(v_charge), v_pct || '%';
+  end if;
+
+  perform public.debit_wallet(v_uid, v_charge, 'plan_payment', format('%s manager seat payment (%s%%)', p.name, v_pct));
+  insert into public.groups (plan_id, manager_id, seats_total, price_per_seat_kobo)
+  values (p.id, v_uid, p.default_seats, p.price_per_seat_kobo) returning id into v_group;
+  insert into public.group_members (group_id, user_id, role, payment_status, next_payment_date)
+  values (v_group, v_uid, 'manager', 'paid', now() + make_interval(days => public.setting('billing_cycle_days')::int));
+
+  delete from public.waitlist where plan_id = p.id and user_id = v_uid;
+  perform public.notify_waitlist(p.id, p.name);
+  return jsonb_build_object('id', v_group, 'message', 'Group created.');
+end $$;
+
 create or replace function public.join_group(p_id bigint) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare

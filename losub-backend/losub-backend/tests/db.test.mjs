@@ -359,6 +359,7 @@ await test("joining charges the seat price, blocks duplicates, and updates seats
   await rpc("chi", "join_group", spotifyGroup);
   assert.equal(await balance("chi"), 295000 - 80000);
   await fails(rpc("chi", "join_group", spotifyGroup), /already in this group/);
+  await fails(rpc("chi", "create_group", spotify), /already a member of this plan/);
   const secondSpotifyGroup = (await rpc("dayo", "create_group", spotify)).id;
   await fails(rpc("chi", "join_group", secondSpotifyGroup), /already a member of this plan/);
   await fails(rpc("femi", "join_group", spotifyGroup), /Insufficient wallet balance/);

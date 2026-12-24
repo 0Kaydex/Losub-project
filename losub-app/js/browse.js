@@ -230,6 +230,13 @@
     const managerBtn = e.target.closest("[data-become-manager]");
     if (managerBtn) {
       const plan = catalogPlans.find(p => String(p.id) === managerBtn.dataset.planId);
+      const alreadyMember = plan && myGroups.some(g =>
+        g.kind !== "login" && String(g.planId) === String(plan.id)
+      );
+      if (alreadyMember) {
+        alert("You are already a member of this plan.");
+        return;
+      }
       if (plan) openManagerModal(plan);
     }
   }
