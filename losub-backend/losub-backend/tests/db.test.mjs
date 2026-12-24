@@ -334,6 +334,7 @@ await test("funding below the minimum or for an unknown email is rejected", asyn
 await test("wallet_summary returns the balance and history in naira", async () => {
   const s = await rpc("bola", "wallet_summary");
   assert.equal(s.balance, 4950); assert.equal(s.transactions.length, 2); assert.equal(s.transactions[0].type, "fund_fee");
+  assert.equal(s.transactions[1].description, "Wallet funded");
 });
 await test("users cannot write to their own wallet", async () => {
   await fails(q("bola", `update wallets set balance_kobo = 99999999`), /permission denied/);
@@ -435,12 +436,15 @@ await test("support messages reach admins, admins can reply, and messages expire
   assert.equal((await rpc("bola", "get_messages", spotifyGroup, "group")).messages.length, 0);
   assert.equal(await rpc("service", "prune_messages"), 1);
 });
-await test("notifications: read your own, mark as read, never edit text or touch others", async () => {
+await test("notifications: read your own, mark as read, delete your own, never edit text or touch others", async () => {
   const mine = await q("bola", `select id from notifications limit 1`);
   await q("bola", `update notifications set read = true where id = $1`, [mine[0].id]);
   await fails(q("bola", `update notifications set text = 'hacked'`), /permission denied/);
   const others = await q("bola", `select id from notifications where user_id <> $1`, [ids.bola]);
   assert.equal(others.length, 0);
+  await q("bola", `delete from notifications where id = $1`, [mine[0].id]);
+  const after = await q("bola", `select id from notifications where id = $1`, [mine[0].id]);
+  assert.equal(after.length, 0);
 });
 
 console.log("\nAdmin and owner");

@@ -11,6 +11,21 @@
   margin-bottom: 12px;
 }
 
+.notif-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.link-btn--danger {
+  color: var(--danger, #dc2626);
+}
+
+.link-btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .full-notif-list {
   list-style: none;
   display: flex;
@@ -84,4 +99,23 @@
   border-radius: 50%;
   background: var(--chip-blue);
   margin-top: 8px;
+}
+
+.full-notif-item__clear {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.full-notif-item__clear:hover {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.35);
+  color: var(--danger, #dc2626);
 }

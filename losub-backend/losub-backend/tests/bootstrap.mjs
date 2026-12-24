@@ -20,7 +20,7 @@ export async function createDb() {
     grant usage on schema public, auth to anon, authenticated, service_role;
     grant execute on function auth.uid() to anon, authenticated, service_role;
   `);
-  for (const file of ["0001_schema.sql", "0002_core_functions.sql", "0003_groups.sql", "0004_admin_owner.sql", "0005_renewals.sql", "0006_security.sql", "0009_frontend_support.sql", "0012_flutterwave.sql", "0013_plan_kind.sql", "0014_unmanaged_plan_details.sql", "0015_repeat_unmanaged_groups.sql", "0016_admin_group_details.sql", "0017_unmanaged_join_flow.sql"]) {
+  for (const file of ["0001_schema.sql", "0002_core_functions.sql", "0003_groups.sql", "0004_admin_owner.sql", "0005_renewals.sql", "0006_security.sql", "0009_frontend_support.sql", "0012_flutterwave.sql", "0013_plan_kind.sql", "0014_unmanaged_plan_details.sql", "0015_repeat_unmanaged_groups.sql", "0016_admin_group_details.sql", "0017_unmanaged_join_flow.sql", "0019_wallet_funded_label_and_clear_notifications.sql"]) {
     const sql = migration(file);
     if (file === "0017_unmanaged_join_flow.sql") {
       for (const statement of sql.split(/(?=create or replace function)/)) {

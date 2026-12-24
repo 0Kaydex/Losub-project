@@ -23,6 +23,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   function render() {
     const list = document.getElementById("fullNotifList");
     const empty = document.getElementById("fullNotifEmpty");
+    const clearAllBtn = document.getElementById("clearAllNotifs");
+    if (clearAllBtn) clearAllBtn.disabled = notifications.length === 0;
 
     const visible = currentFilter === "unread"
       ? notifications.filter(n => !n.read)
@@ -48,6 +50,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
         </div>
         ${!n.read ? '<span class="full-notif-item__dot-unread"></span>' : ''}
+        <button type="button" class="full-notif-item__clear" data-clear-id="${n.id}" aria-label="Clear notification">Clear</button>
       </li>
     `).join("");
   }
@@ -76,6 +79,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("fullNotifList").addEventListener("click", async (e) => {
+    const clearBtn = e.target.closest(".full-notif-item__clear");
+    if (clearBtn) {
+      const id = clearBtn.dataset.clearId;
+      const previous = notifications.slice();
+      notifications = notifications.filter(x => String(x.id) !== id);
+      render();
+      try {
+        const { error } = await Losub.client.from("notifications").delete().eq("id", id);
+        if (error) throw error;
+      } catch (error) {
+        Losub.showError(error);
+        notifications = previous;
+        render();
+      }
+      return;
+    }
+
     const item = e.target.closest(".full-notif-item");
     if (!item) return;
     const n = notifications.find(x => String(x.id) === item.dataset.id);
@@ -90,6 +110,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (error) {
       Losub.showError(error);
       n.read = false;
+      render();
+    }
+  });
+
+  document.getElementById("clearAllNotifs").addEventListener("click", async () => {
+    if (!notifications.length) return;
+    const previous = notifications.slice();
+    notifications = [];
+    render();
+    try {
+      const { error } = await Losub.client.from("notifications").delete().eq("user_id", user.id);
+      if (error) throw error;
+    } catch (error) {
+      Losub.showError(error);
+      notifications = previous;
       render();
     }
   });
