@@ -45,6 +45,7 @@
           <button type="button" class="tab-bar__btn is-active" data-status="all">All</button>
           <button type="button" class="tab-bar__btn" data-status="active">Active</button>
           <button type="button" class="tab-bar__btn" data-status="full">Full</button>
+          <button type="button" class="tab-bar__btn" data-status="overdue">Overdue</button>
           <button type="button" class="tab-bar__btn" data-status="needs_login">Needs login</button>
           <button type="button" class="tab-bar__btn" data-status="exit_requested">Exit requested</button>
         </div>
@@ -115,6 +116,20 @@
           <button type="button" class="link-btn" id="cancelEditGroup">Cancel</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ GROUP MEMBERS MODAL ============ -->
+  <div class="modal-overlay" id="groupMembersOverlay" hidden>
+    <div class="modal" style="max-width:620px;">
+      <button type="button" class="modal__close" id="groupMembersClose" aria-label="Close">&times;</button>
+      <h2 id="groupMembersTitle">Group members</h2>
+      <p class="modal__sub" id="groupMembersSub">Payment status and external plan accounts for every seat.</p>
+      <ul class="admin-list" id="groupMembersList" style="margin-top:16px;"></ul>
+      <div class="modal__actions" style="margin-top:18px;flex-direction:row;justify-content:space-between;width:100%;">
+        <button type="button" class="admin-action-btn admin-action-btn--primary" id="membersRotateLoginBtn" hidden>Rotate / Edit login</button>
+        <button type="button" class="link-btn" id="groupMembersDone">Close</button>
+      </div>
     </div>
   </div>
 

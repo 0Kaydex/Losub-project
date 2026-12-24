@@ -14,11 +14,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("statTotalUsers").textContent = (data.totalUsers ?? 0).toLocaleString();
       document.getElementById("statActiveGroups").textContent = data.activeGroups ?? 0;
       document.getElementById("statFlaggedManagers").textContent = data.closeRequests ?? 0;
+      const defEl = document.getElementById("statDefaultedMembers");
+      if (defEl) defEl.textContent = data.defaultedMembers ?? 0;
     } catch (error) {
       Losub.showError(error);
       document.getElementById("statTotalUsers").textContent = "—";
       document.getElementById("statActiveGroups").textContent = "—";
       document.getElementById("statFlaggedManagers").textContent = "—";
+      const defEl = document.getElementById("statDefaultedMembers");
+      if (defEl) defEl.textContent = "—";
     }
   }
 

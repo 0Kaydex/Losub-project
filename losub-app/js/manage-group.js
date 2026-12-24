@@ -58,17 +58,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     const grid = document.getElementById("seatGrid");
     const emptySeats = group.seatsTotal - members.length;
 
-    let html = members.map(m => `
+    let html = members.map(m => {
+      const isDefaulted = m.payment_status === "defaulted";
+      const badgeClass = isDefaulted ? "status-pill status-pill--defaulted" : "seat-card__status seat-card__status--active";
+      const badgeText = m.payment_status === "paid" ? "Active" : (isDefaulted ? "Defaulted (overdue)" : escapeHtml(m.payment_status));
+      return `
       <div class="seat-card">
         <span class="seat-card__avatar">${escapeHtml(initials(m.fullname))}</span>
         <div class="seat-card__body">
           <div class="seat-card__name">${escapeHtml(m.fullname)}</div>
-          <div class="seat-card__meta">Joined ${LosubDate.formatDate(m.joined_at)}</div>
-          <span class="seat-card__status seat-card__status--active">${m.payment_status === "paid" ? "Active" : escapeHtml(m.payment_status)}</span>
+          <div class="seat-card__meta">${m.service_account ? `Plan acct: ${escapeHtml(m.service_account)}` : `Joined ${LosubDate.formatDate(m.joined_at)}`}</div>
+          <span class="${badgeClass}">${badgeText}</span>
         </div>
         ${m.role === "manager" ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}
       </div>
-    `).join("");
+    `;
+    }).join("");
 
     for (let i = 0; i < emptySeats; i++) {
       html += `

@@ -300,6 +300,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("miniYourPrice").textContent = fmt(g.yourPrice);
     document.getElementById("miniSaved").textContent = fmt(g.soloPrice - g.yourPrice);
 
+    const saInput = document.getElementById("serviceAccountInput");
+    const saForm = document.getElementById("serviceAccountForm");
+    const saBtn = document.getElementById("serviceAccountBtn");
+    const saMsg = document.getElementById("serviceAccountMsg");
+    if (saInput && saForm) {
+      saInput.value = g.serviceAccount || "";
+      saForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        saBtn.disabled = true;
+        saMsg.hidden = true;
+        try {
+          const res = await Losub.rpc("set_service_account", {
+            p_group_id: groupId,
+            p_service_account: saInput.value.trim(),
+          });
+          saMsg.textContent = res.message || "Saved.";
+          saMsg.hidden = false;
+        } catch (err) {
+          saMsg.textContent = err.message || "Couldn't save plan account.";
+          saMsg.hidden = false;
+        } finally {
+          saBtn.disabled = false;
+        }
+      });
+    }
+
     const isUnmanaged = g.kind === "login";
     if (isUnmanaged) {
       document.getElementById("managerSectionTitle").textContent = "Managed by Losub";

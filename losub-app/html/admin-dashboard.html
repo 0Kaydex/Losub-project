@@ -55,10 +55,17 @@
             <span class="admin-stat-card__label">Flagged managers</span>
             <span class="admin-stat-card__value" id="statFlaggedManagers">—</span>
           </article>
+          <article class="admin-stat-card admin-stat-card--warn">
+            <span class="admin-stat-card__label">Overdue seats</span>
+            <span class="admin-stat-card__value" id="statDefaultedMembers">—</span>
+          </article>
         </section>
 
         <!-- ============ QUICK ACTIONS ============ -->
         <section class="admin-quick-actions">
+          <a href="/admin-groups?status=overdue" class="admin-quick-action">
+            <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#group"></use></svg> Review overdue seats
+          </a>
           <a href="/admin-messaging" class="admin-quick-action">
             <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#message"></use></svg> Message managers
           </a>

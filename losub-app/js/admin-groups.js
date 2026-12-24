@@ -2,14 +2,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const user = await Losub.requireUser(["admin", "owner"]);
   if (!user) return;
 
-  const highlightId = new URLSearchParams(window.location.search).get("highlight");
+  const params = new URLSearchParams(window.location.search);
+  const highlightId = params.get("highlight");
+  const initialStatus = params.get("status");
 
   let allGroups = [];
   let unmanagedPlans = [];
   let searchTerm = "";
-  let currentStatus = "all";
+  let currentStatus = initialStatus || "all";
   let pendingDeleteId = null;
   let pendingEditId = null;
+  let activeMembersGroup = null;
 
   const fmt = n => `₦${n.toLocaleString()}`;
   const statusClass = { active: "paid", full: "full" };
@@ -50,11 +53,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     return allGroups.filter(g => {
       const matchesStatus =
         currentStatus === "all" ||
-        (currentStatus === "exit_requested"
-          ? g.exitRequested
-          : currentStatus === "needs_login"
-            ? g.kind === "login" && !g.accessLink
-            : g.status === currentStatus);
+        (currentStatus === "overdue"
+          ? (g.defaultedCount || 0) > 0
+          : currentStatus === "exit_requested"
+            ? g.exitRequested
+            : currentStatus === "needs_login"
+              ? g.kind === "login" && !g.accessLink
+              : g.status === currentStatus);
       const matchesSearch =
         (g.label || g.plan).toLowerCase().includes(searchTerm.toLowerCase()) ||
         g.plan.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -80,6 +85,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const isUnmanaged = g.kind === "login";
       const managerDisplay = isUnmanaged ? "Losub (no manager)" : escapeHtml(g.manager);
       const needsLogin = isUnmanaged && !g.accessLink;
+      const defaultedCount = Number(g.defaultedCount || 0);
       return `
       <tr class="${String(g.id) === String(highlightId) ? 'admin-table__row--highlight' : ''}">
         <td>${escapeHtml(g.label || g.plan)}${isUnmanaged ? ` <span style="font-size:11px;font-weight:600;color:var(--ink-soft);">· Unmanaged</span>` : ""}</td>
@@ -88,10 +94,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         <td>${fmt(g.monthlyRevenue)}</td>
         <td>
           <span class="status-pill status-pill--${statusClass[g.status] || 'paid'}">${statusLabel[g.status] || g.status}</span>
+          ${defaultedCount > 0 ? `<span class="status-pill status-pill--danger">${defaultedCount} overdue${isUnmanaged ? ' · Rotate login' : ''}</span>` : ""}
           ${needsLogin ? `<span class="status-pill status-pill--danger">Needs login</span>` : ""}
           ${g.exitRequested ? `<span class="status-pill status-pill--danger" title="${g.exitReason ? escapeHtml(g.exitReason) : ''}">Exit requested</span>` : ""}
         </td>
         <td>
+          <button type="button" class="admin-action-btn" data-members-id="${g.id}">Members</button>
           ${isUnmanaged ? `<button type="button" class="admin-action-btn" data-edit-id="${g.id}">Edit login</button>` : ""}
           <button type="button" class="admin-action-btn admin-action-btn--danger" data-id="${g.id}" data-plan="${escapeHtml(g.plan)}" data-manager="${escapeHtml(isUnmanaged ? 'Losub' : g.manager)}" data-kind="${escapeHtml(g.kind || 'managed')}">Delete</button>
         </td>
@@ -137,6 +145,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   document.getElementById("groupsTableBody").addEventListener("click", (e) => {
+    const membersBtn = e.target.closest("[data-members-id]");
+    if (membersBtn) {
+      openMembersModal(membersBtn.dataset.membersId);
+      return;
+    }
     const editBtn = e.target.closest("[data-edit-id]");
     if (editBtn) {
       openEditModal(editBtn.dataset.editId);
@@ -144,6 +157,85 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const btn = e.target.closest(".admin-action-btn--danger");
     if (btn) openDeleteModal(btn.dataset.id, btn.dataset.plan, btn.dataset.manager, btn.dataset.kind);
+  });
+
+  // ---------- Group members & overdue removal ----------
+  const membersOverlay = document.getElementById("groupMembersOverlay");
+  const membersList = document.getElementById("groupMembersList");
+  const membersRotateBtn = document.getElementById("membersRotateLoginBtn");
+
+  function closeMembersModal() {
+    membersOverlay.hidden = true;
+    activeMembersGroup = null;
+  }
+
+  async function openMembersModal(groupId) {
+    const group = allGroups.find(g => String(g.id) === String(groupId));
+    if (!group) return;
+    activeMembersGroup = group;
+    document.getElementById("groupMembersTitle").textContent = `${group.label || group.plan} — Members`;
+    document.getElementById("groupMembersSub").textContent = group.kind === "login"
+      ? "Defaulted members are automatically blocked from viewing login details. Remove them and rotate the password."
+      : "Compare Losub accounts with external plan accounts and remove defaulted seats if needed.";
+    membersRotateBtn.hidden = group.kind !== "login";
+    membersList.innerHTML = `<li class="admin-list__meta">Loading members…</li>`;
+    membersOverlay.hidden = false;
+
+    try {
+      const { members = [] } = await Losub.rpc("admin_list_group_members", { p_group_id: group.id });
+      if (!members.length) {
+        membersList.innerHTML = `<li class="admin-list__meta">No members in this group yet.</li>`;
+        return;
+      }
+      membersList.innerHTML = members.map(m => {
+        const isDefaulted = m.payment_status === "defaulted";
+        const pillClass = isDefaulted ? "status-pill--defaulted" : (m.payment_status === "paid" ? "status-pill--paid" : "status-pill--pending");
+        const canRemove = !(m.role === "manager" && group.kind !== "login");
+        return `
+          <li>
+            <div style="min-width:0;flex:1;">
+              <div class="admin-list__name">${escapeHtml(m.fullname)} <span class="status-pill ${pillClass}">${escapeHtml(m.payment_status)}</span></div>
+              <div class="admin-list__meta">${escapeHtml(m.email)}${m.service_account ? ` · Plan acct: <strong>${escapeHtml(m.service_account)}</strong>` : " · No plan acct set"}</div>
+              <div class="admin-list__meta">Role: ${escapeHtml(m.role)} · Due: ${LosubDate.formatDate(m.next_payment_date)}</div>
+            </div>
+            ${canRemove ? `<button type="button" class="admin-action-btn admin-action-btn--danger" data-remove-user="${escapeHtml(m.user_id)}">Remove</button>` : ""}
+          </li>
+        `;
+      }).join("");
+    } catch (err) {
+      membersList.innerHTML = `<li class="admin-list__meta">${escapeHtml(err.message || "Couldn't load members.")}</li>`;
+    }
+  }
+
+  membersList.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-remove-user]");
+    if (!btn || !activeMembersGroup) return;
+    if (!confirm("Remove this member from the group? This frees their seat immediately.")) return;
+    btn.disabled = true;
+    try {
+      await Losub.rpc("admin_remove_member", {
+        p_group_id: activeMembersGroup.id,
+        p_user_id: btn.dataset.removeUser,
+      });
+      await loadGroups();
+      await openMembersModal(activeMembersGroup.id);
+    } catch (err) {
+      alert(err.message || "Couldn't remove member.");
+      btn.disabled = false;
+    }
+  });
+
+  membersRotateBtn.addEventListener("click", () => {
+    if (!activeMembersGroup) return;
+    const id = activeMembersGroup.id;
+    closeMembersModal();
+    openEditModal(id);
+  });
+
+  document.getElementById("groupMembersClose").addEventListener("click", closeMembersModal);
+  document.getElementById("groupMembersDone").addEventListener("click", closeMembersModal);
+  membersOverlay.addEventListener("click", (e) => {
+    if (e.target.id === "groupMembersOverlay") closeMembersModal();
   });
 
   document.getElementById("deleteGroupClose").addEventListener("click", closeDeleteModal);
@@ -307,6 +399,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("groupsEmpty").hidden = false;
       document.getElementById("groupsEmpty").textContent = "Couldn't load groups. Refresh to try again.";
     }
+  }
+
+  if (initialStatus) {
+    document.querySelectorAll("#groupStatusTabs .tab-bar__btn").forEach(b => {
+      b.classList.toggle("is-active", b.dataset.status === initialStatus);
+    });
   }
 
   loadGroups();

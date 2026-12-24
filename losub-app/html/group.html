@@ -78,6 +78,16 @@
             </div>
           </section>
 
+          <section class="panel" id="serviceAccountPanel">
+            <div class="section-header"><h2>Your account on this plan</h2></div>
+            <p class="manager-note" style="margin-bottom:12px;">Enter the email or username you use on this subscription service so the manager or Losub support can identify your seat if it differs from your Losub email.</p>
+            <form id="serviceAccountForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="serviceAccountInput" maxlength="160" placeholder="e.g. myname@gmail.com or @username" style="flex:1;min-width:200px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:14px;" />
+              <button type="submit" class="auth-submit" id="serviceAccountBtn">Save</button>
+            </form>
+            <p class="manager-note" id="serviceAccountMsg" hidden style="margin-top:8px;"></p>
+          </section>
+
           <section class="panel" id="accessPanel" hidden>
             <div class="section-header"><h2 id="accessPanelTitle">Plan access</h2></div>
             <p class="manager-note" id="accessPanelNote">Your manager shared the link to access this plan.</p>
