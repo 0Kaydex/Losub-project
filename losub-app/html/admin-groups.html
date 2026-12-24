@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="../js/theme.js"></script>
 <title>Groups & Plans — Losub Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+  rel="stylesheet"
+/>
 <link rel="stylesheet" href="../css/base.css" />
 <link rel="stylesheet" href="../css/shared.css" />
 <link rel="stylesheet" href="../css/app-shell.css" />
@@ -71,7 +77,11 @@
         </label>
         <label class="auth-field">
           <span>Login details for this group</span>
-          <textarea id="openGroupAccessInput" maxlength="2000" placeholder="Uses the plan's saved login details if left blank." style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+          <textarea id="openGroupAccessInput" maxlength="2000" placeholder="Email: account@example.com&#10;Password: yourpassword" style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+        </label>
+        <label class="auth-field">
+          <span>Note for members (optional)</span>
+          <textarea id="openGroupNoteInput" maxlength="1000" placeholder="e.g. Sign in with Google using the email and password below." style="width:100%;min-height:68px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;"></textarea>
         </label>
         <div class="modal__actions">
           <button type="submit" class="auth-submit" id="confirmOpenGroup">Open group</button>
@@ -94,7 +104,11 @@
         </label>
         <label class="auth-field">
           <span>Login details for this group</span>
-          <textarea id="editGroupAccessInput" maxlength="2000" required style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+          <textarea id="editGroupAccessInput" maxlength="2000" required placeholder="Email: account@example.com&#10;Password: yourpassword" style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+        </label>
+        <label class="auth-field">
+          <span>Note for members (optional)</span>
+          <textarea id="editGroupNoteInput" maxlength="1000" placeholder="e.g. Sign in with Google using the email and password below." style="width:100%;min-height:68px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;"></textarea>
         </label>
         <div class="modal__actions">
           <button type="submit" class="auth-submit" id="confirmEditGroup">Save details</button>

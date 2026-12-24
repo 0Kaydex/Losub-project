@@ -1,7 +1,14 @@
+/* ===========================================================
+   Wallet — sleek balance card, responsive filters, dark-safe modal
+   =========================================================== */
+
 .wallet-balance-card {
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--r-lg);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #050608 0%, #0d1628 68%, #1682fe 145%);
+  border: 1px solid rgba(22, 130, 254, 0.34);
+  color: #f8fafc;
+  border-radius: 22px;
   padding: 28px 32px;
   display: flex;
   align-items: center;
@@ -9,32 +16,60 @@
   margin-bottom: 24px;
   flex-wrap: wrap;
   gap: 16px;
+  box-shadow: 0 22px 46px -24px rgba(22, 130, 254, 0.45);
+}
+
+.wallet-balance-card::after {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -50px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(22, 130, 254, 0.38), transparent 70%);
+  pointer-events: none;
+}
+
+.wallet-balance-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .wallet-balance-card__label {
   display: block;
-  font-size: 13px;
-  opacity: 0.75;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
 }
 
 .wallet-balance-card__value {
   display: block;
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: clamp(30px, 4vw, 38px);
   font-weight: 700;
-  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  margin-top: 6px;
 }
 
 .wallet-balance-card__fund-btn {
-  padding: 12px 22px;
-  background: var(--paper);
-  color: var(--ink);
+  padding: 12px 24px;
+  background: #f8fafc;
+  color: #0b0f19;
   border: none;
   border-radius: var(--r-pill);
   font-size: 14px;
   font-weight: 700;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.wallet-balance-card__fund-btn:hover { opacity: 0.9; }
+
+.wallet-balance-card__fund-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
 
 .wallet-filters {
   margin-bottom: 16px;
@@ -42,6 +77,7 @@
 
 .wallet-date-range {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 10px;
@@ -50,12 +86,18 @@
 }
 
 .wallet-date-range input[type="date"] {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 10px;
   background: var(--paper);
   font-size: 13px;
   color: var(--ink);
+}
+
+.wallet-date-range input[type="date"]:focus {
+  outline: none;
+  border-color: var(--chip-blue);
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
 }
 
 .tx-list {
@@ -68,64 +110,86 @@
   margin: 0 0 16px;
   padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .wallet-payment-status--success {
-  border-color: #9ac9a5;
+  border-color: #86efac;
   background: var(--pastel-mint);
+  color: #166534;
 }
 
 .wallet-payment-status--error {
-  border-color: #e6a8b8;
+  border-color: #fda4af;
   background: var(--pastel-pink);
+  color: #9f1239;
 }
 
 .tx-item {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 4px;
+  padding: 14px 8px;
+  border-radius: 12px;
   border-bottom: 1px solid var(--line);
+  transition: background 0.14s ease;
 }
+
+.tx-item:hover { background: var(--note); }
 .tx-item:last-child { border-bottom: none; }
 
 .tx-item__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
-.tx-item__icon--in { background: var(--pastel-mint); }
-.tx-item__icon--out { background: var(--pastel-pink); }
 
-.tx-item__body { flex: 1; }
+.tx-item__icon--in { background: var(--pastel-mint); color: #166534; }
+.tx-item__icon--out { background: var(--pastel-pink); color: #9f1239; }
+
+:root[data-theme="dark"] .tx-item__icon--in { color: #86efac; }
+:root[data-theme="dark"] .tx-item__icon--out { color: #fda4af; }
+
+.tx-item__body { flex: 1; min-width: 0; }
 .tx-item__desc { font-size: 14px; color: var(--ink); font-weight: 600; }
 .tx-item__date { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
 
-.tx-item__amount { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.tx-item__amount--in { color: #1f5c3f; }
-.tx-item__amount--out { color: #8c2a3f; }
+.tx-item__amount {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tx-item__amount--in { color: #166534; }
+.tx-item__amount--out { color: #9f1239; }
 
 .tx-view-more {
   width: 100%;
-  margin-top: 12px;
-  padding: 10px;
+  margin-top: 14px;
+  padding: 11px;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: 12px;
   background: var(--paper);
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.tx-view-more:hover { background: var(--pastel-sand); }
+
+.tx-view-more:hover {
+  background: var(--note);
+  border-color: var(--chip-blue);
+}
 
 .amount-quick-grid {
   display: grid;
@@ -138,67 +202,43 @@
   min-height: 44px;
   padding: 9px 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
+  border-radius: 12px;
+  background: var(--surface);
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
 
 .amount-chip:hover {
-  border-color: #aeb8c0;
-  background: #f8fafb;
+  border-color: var(--chip-blue);
+  background: var(--note);
 }
 
-.amount-chip:active {
-  transform: translateY(1px);
-}
+.amount-chip:active { transform: translateY(1px); }
 
 .amount-chip.is-active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 0 0 2px rgba(20, 23, 26, 0.1);
+  border-color: var(--chip-blue);
+  background: var(--chip-blue);
+  color: #ffffff;
 }
 
 .wallet-fund-modal {
   max-width: 440px;
   padding: 30px 28px 26px;
-  border: 1px solid rgba(20, 23, 26, 0.06);
-  box-shadow: 0 24px 72px rgba(13, 17, 21, 0.24);
 }
 
 .wallet-fund-modal h2 {
   padding-right: 36px;
-  font-size: 23px;
+  font-size: 22px;
 }
 
-.wallet-fund-modal .modal__sub {
-  margin-top: 5px;
-}
+.wallet-fund-modal .modal__sub { margin-top: 5px; }
 
 .wallet-fund-modal__close {
   top: 18px;
   right: 18px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: 23px;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-
-.wallet-fund-modal__close:hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.amount-chip:focus-visible,
-.wallet-fund-modal__close:focus-visible,
-.wallet-fund-submit:focus-visible {
-  outline: 3px solid rgba(30, 144, 255, 0.55);
-  outline-offset: 2px;
 }
 
 .wallet-fund-field {
@@ -218,17 +258,17 @@
 .wallet-fund-amount-control {
   display: flex;
   align-items: center;
-  min-height: 58px;
+  min-height: 56px;
   padding: 0 16px;
-  border: 1px solid #d7dce0;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--paper);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .wallet-fund-amount-control:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(20, 23, 26, 0.09);
+  border-color: var(--chip-blue);
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
 }
 
 .wallet-fund-amount-control__currency {
@@ -242,7 +282,7 @@
 .wallet-fund-amount-control input {
   width: 100%;
   min-width: 0;
-  height: 54px;
+  height: 52px;
   padding: 0;
   border: 0;
   outline: 0;
@@ -260,18 +300,16 @@
   -webkit-appearance: none;
 }
 
-.wallet-fund-amount-control input[type="number"] {
-  -moz-appearance: textfield;
-}
+.wallet-fund-amount-control input[type="number"] { -moz-appearance: textfield; }
 
 .wallet-fund-summary {
   display: grid;
   gap: 11px;
   margin: 18px 0;
   padding: 15px 16px;
-  border: 1px solid #e5e9ec;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #f7f9fa;
+  background: var(--note);
 }
 
 .wallet-fund-summary__row {
@@ -291,7 +329,7 @@
 
 .wallet-fund-summary__row--receive {
   padding-top: 10px;
-  border-top: 1px solid #e1e6e9;
+  border-top: 1px solid var(--line);
   color: var(--ink);
   font-weight: 700;
 }
@@ -302,9 +340,7 @@
   font-weight: 700;
 }
 
-.wallet-fund-payment {
-  margin-bottom: 16px;
-}
+.wallet-fund-payment { margin-bottom: 16px; }
 
 .wallet-fund-payment__option {
   display: flex;
@@ -312,24 +348,27 @@
   justify-content: space-between;
   min-height: 52px;
   padding: 0 15px;
-  border: 1px solid #d7dce0;
+  border: 1px solid var(--line);
   border-radius: 13px;
-  background: #fff;
+  background: var(--paper);
 }
 
 .wallet-fund-payment__provider {
   font-size: 15px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .wallet-fund-payment__selected {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #286245;
+  color: #166534;
   font-size: 12px;
   font-weight: 700;
 }
+
+:root[data-theme="dark"] .wallet-fund-payment__selected { color: #86efac; }
 
 .wallet-fund-payment__selected span {
   display: inline-grid;
@@ -347,17 +386,15 @@
   gap: 9px;
   margin: 0 0 14px;
   padding: 10px 12px;
-  border: 1px solid #efd3d1;
+  border: 1px solid #fda4af;
   border-radius: 11px;
-  background: #fff8f7;
-  color: #8c3935;
+  background: var(--pastel-pink);
+  color: #9f1239;
   font-size: 13px;
   line-height: 1.45;
 }
 
-.wallet-fund-error[hidden] {
-  display: none;
-}
+.wallet-fund-error[hidden] { display: none; }
 
 .wallet-fund-error__icon {
   display: inline-grid;
@@ -366,7 +403,7 @@
   height: 18px;
   place-items: center;
   border-radius: 50%;
-  background: #f3dfdc;
+  background: rgba(159, 18, 57, 0.14);
   font-size: 12px;
   font-weight: 700;
 }
@@ -381,67 +418,37 @@
   border: 0;
   border-radius: 13px;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   font-size: 15px;
   font-weight: 700;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, opacity 160ms ease;
+  transition: background-color 160ms ease, transform 160ms ease, opacity 160ms ease;
 }
 
 .wallet-fund-submit:hover:not(:disabled) {
-  background: #292e33;
-  box-shadow: 0 7px 16px rgba(20, 23, 26, 0.16);
+  background: var(--chip-blue);
+  color: #ffffff !important;
 }
 
-.wallet-fund-submit:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.wallet-fund-submit:disabled {
-  cursor: wait;
-  opacity: 0.74;
-}
+.wallet-fund-submit:active:not(:disabled) { transform: translateY(1px); }
+.wallet-fund-submit:disabled { cursor: wait; opacity: 0.72; }
 
 .wallet-fund-submit.is-loading::before {
   width: 15px;
   height: 15px;
   margin-right: 9px;
   border: 2px solid rgba(255, 255, 255, 0.42);
-  border-top-color: #fff;
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: wallet-fund-spin 700ms linear infinite;
   content: "";
 }
 
-@keyframes wallet-fund-spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes wallet-fund-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 520px) {
   .modal-overlay { padding: 12px; }
-
-  .wallet-fund-modal {
-    max-height: min(92vh, 720px);
-    padding: 26px 20px 20px;
-    border-radius: 20px;
-  }
-
+  .wallet-balance-card { padding: 22px 20px; }
+  .wallet-fund-modal { max-height: min(92vh, 720px); padding: 26px 20px 20px; border-radius: 20px; }
   .amount-quick-grid { gap: 8px; }
   .amount-chip { min-height: 44px; font-size: 13px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .amount-chip,
-  .wallet-fund-modal__close,
-  .wallet-fund-amount-control,
-  .wallet-fund-submit { transition: none; }
-  .wallet-fund-submit.is-loading::before { animation-duration: 1.5s; }
-}
-
-.airtime-message {
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-.airtime-message--error { background: var(--pastel-pink); color: #8c2a3f; }
-.airtime-message--success { background: var(--pastel-mint); color: #1f5c3f; }

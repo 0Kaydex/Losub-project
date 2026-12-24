@@ -1,58 +1,80 @@
+/* ===========================================================
+   Notifications — clear unread emphasis & hover states
+   =========================================================== */
+
 .notif-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
-  margin-top: 4px;
-
-  /* border:2px solid red; */
-  
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .full-notif-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  /* border: 2px solid red; */
+  gap: 4px;
 }
 
 .full-notif-item {
   display: flex;
+  align-items: flex-start;
   gap: 14px;
-  padding: 16px 4px;
+  padding: 15px 12px;
+  border-radius: 12px;
   border-bottom: 1px solid var(--line);
+  transition: background 0.14s ease;
 }
+
+.full-notif-item:not(.is-read) {
+  background: rgba(22, 130, 254, 0.06);
+}
+
+:root[data-theme="dark"] .full-notif-item:not(.is-read) {
+  background: rgba(22, 130, 254, 0.09);
+}
+
+.full-notif-item:hover {
+  background: var(--note);
+}
+
 .full-notif-item:last-child { border-bottom: none; }
 
 .full-notif-item__icon {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--pastel-sky);
+  color: #1682fe;
 }
 
-.full-notif-item__body {
-  flex: 1;
+:root[data-theme="dark"] .full-notif-item__icon {
+  color: #60a9ff;
 }
+
+.full-notif-item__body { flex: 1; min-width: 0; }
 
 .full-notif-item__body p {
   font-size: 14px;
   color: var(--ink);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .full-notif-item.is-read .full-notif-item__body p { color: var(--ink-soft); }
 
 .full-notif-item__meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
   font-size: 12px;
-  color: var(--ink-soft);
+  color: var(--ink-faint);
 }
 
 .full-notif-item__dot-unread {
@@ -61,5 +83,5 @@
   height: 8px;
   border-radius: 50%;
   background: var(--chip-blue);
-  margin-top: 6px;
+  margin-top: 8px;
 }

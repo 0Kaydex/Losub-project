@@ -1,116 +1,83 @@
-html, body {
-  overflow-x: hidden;
-}
-/* ---------- Back button (in case not already in shared.css) ---------- */
+/* ===========================================================
+   Group Management — crisp seat cards & danger zone
+   =========================================================== */
+
+html, body { overflow-x: hidden; }
+
 .back-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   border: none;
   background: none;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-soft);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   padding: 4px 0;
 }
+
 .back-btn:hover { color: var(--ink); }
 .back-btn__arrow { font-size: 16px; }
 
-/* ---------- Plan summary card ---------- */
 .group-summary {
   background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-soft);
   padding: 24px;
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-bottom: 32px;
+  margin-bottom: 30px;
   flex-wrap: wrap;
 }
 
 .group-summary__icon {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 14px;
   padding: 10px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
-.group-summary__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.group-summary__name {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.group-summary__role {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--chip-blue);
-  margin-top: 2px;
-}
+.group-summary__info { flex: 1; min-width: 0; }
+.group-summary__name { font-size: 20px; font-weight: 700; color: var(--ink); }
+.group-summary__role { font-size: 13px; font-weight: 600; color: var(--chip-blue); margin-top: 2px; }
 
 .group-summary__progress {
   margin-top: 10px;
   width: 100%;
-  max-width: 260px;
+  max-width: 280px;
   height: 8px;
   border-radius: 999px;
-  background: var(--paper);
+  background: var(--note);
   overflow: hidden;
 }
 
 .group-summary__progress-bar {
   height: 100%;
   border-radius: 999px;
-  background: var(--ink);
+  background: linear-gradient(90deg, #1682fe, #60a9ff);
 }
 
-.group-summary__seats-label {
-  font-size: 12px;
-  color: var(--ink-soft);
-  margin-top: 6px;
-}
+.group-summary__seats-label { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
+.group-summary__price { text-align: right; flex-shrink: 0; }
+.group-summary__price-value { font-family: var(--font-display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.group-summary__price-value small { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.group-summary__price-label { font-size: 12px; color: var(--ink-soft); }
 
-.group-summary__price {
-  text-align: right;
-  flex-shrink: 0;
-}
-
-.group-summary__price-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.group-summary__price-value small {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-
-.group-summary__price-label {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-/* ---------- Section head ---------- */
-.mg-section { margin-bottom: 40px; }
+.mg-section { margin-bottom: 36px; }
 
 .mg-section--danger {
-  border: 1px solid #FADBD8;
-  background: #FDF2F1;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
   border-radius: var(--r-lg);
-  padding: 20px 22px;
+  padding: 22px;
 }
-.mg-section--danger .mg-section__head h2 { color: #A93226; }
+
+.mg-section--danger .mg-section__head h2 { color: #9f1239; }
 .mg-section--danger .mg-field__hint { margin-bottom: 14px; }
 
 .mg-section__head {
@@ -121,40 +88,35 @@ html, body {
   margin-bottom: 16px;
 }
 
-.mg-section__head h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--ink);
-}
+.mg-section__head h2 { font-size: 18px; font-weight: 700; color: var(--ink); }
+.mg-section__count { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); }
 
-.mg-section__count {
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-
-/* ---------- Seat grid ---------- */
 .seat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   gap: 12px;
-  min-width: 0; 
+  min-width: 0;
 }
 
 .seat-card {
   background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
   padding: 14px;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0; 
+  min-width: 0;
+  transition: border-color 0.15s ease;
 }
 
+.seat-card:hover { border-color: rgba(22, 130, 254, 0.45); }
+
 .seat-card__avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   background: var(--pastel-sky);
   color: var(--ink);
   display: flex;
@@ -165,46 +127,22 @@ html, body {
   flex-shrink: 0;
 }
 
-.seat-card__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.seat-card__name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.seat-card__meta {
-  font-size: 12px;
-  color: var(--ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.seat-card__body { flex: 1; min-width: 0; }
+.seat-card__name { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat-card__meta { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .seat-card__status {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: 5px;
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
-.seat-card__status--active {
-  background: #E4F5E9;
-  color: #1E8A46;
-}
-
-.seat-card__status--pending {
-  background: #FFF3D6;
-  color: #B8860B;
-}
+.seat-card__status--active { background: var(--pastel-mint); color: #166534; }
+.seat-card__status--pending { background: var(--pastel-sand); color: #92400e; }
 
 .seat-card__remove {
   border: none;
@@ -213,93 +151,61 @@ html, body {
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
-  min-height: 44px;
+  min-height: 40px;
   padding: 6px 10px;
   border-radius: var(--r-pill);
-}
-.seat-card__remove:hover {
-  background: #FDECEA;
-  color: #C0392B;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-/* Empty seat placeholder */
+.seat-card__remove:hover { background: var(--pastel-pink); color: #9f1239; }
+
 .seat-card--empty {
-  border: 2px dashed var(--line);
+  border: 1.5px dashed var(--line);
   box-shadow: none;
   background: transparent;
   justify-content: center;
   cursor: pointer;
 }
 
-.seat-card--empty .seat-card__body {
-  text-align: center;
-  flex: none;
-}
-
-.seat-card--empty .seat-card__name {
-  color: var(--ink-soft);
-  font-weight: 600;
-  white-space: normal;
-}
+.seat-card--empty .seat-card__body { text-align: center; flex: none; }
+.seat-card--empty .seat-card__name { color: var(--ink-soft); font-weight: 600; white-space: normal; }
 
 .seat-card__invite-btn {
   margin-top: 6px;
-  min-height: 44px;
+  min-height: 40px;
   padding: 6px 16px;
-  border-radius: var(--r-pill);
+  border-radius: 10px;
   background: var(--ink);
   color: var(--paper);
   font-size: 12px;
   font-weight: 700;
   border: none;
 }
-.seat-card__invite-btn:hover { background: var(--chip-blue); }
 
-/* ---------- Invite form ---------- */
-.mg-field {
-  display: block;
-  margin-top: 18px;
-}
+.seat-card__invite-btn:hover { background: var(--chip-blue); color: #ffffff !important; }
 
-.mg-field__label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
+.mg-field { display: block; margin-top: 18px; }
+.mg-field__label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
 
 .mg-field input {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
+  background: var(--paper);
   font-size: 14px;
   color: var(--ink);
-  box-sizing: border-box;
 }
 
 .mg-field input:focus {
-  outline: 2px solid var(--chip-blue);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--chip-blue);
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
 }
 
-.mg-field__error {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #C0392B;
-}
+.mg-field__error { margin-top: 6px; font-size: 12px; color: #be123c; }
+.mg-field__hint { font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; overflow-wrap: break-word; word-break: break-word; }
 
-.mg-field__hint {
-  font-size: 12px;
-  color: var(--ink-soft);
-  margin-top: 6px;
-  overflow-wrap: break-word;
-  word-break: break-word;
-}
-
-/* ---------- Access-link form (was unstyled — long URLs were overflowing
-   the page width and forcing horizontal scroll on the whole app) ---------- */
 .mg-access-form {
   display: flex;
   flex-wrap: wrap;
@@ -310,14 +216,20 @@ html, body {
 
 .mg-access-form input {
   flex: 1;
-  min-width: 0; /* critical: lets a flex child shrink below its content width */
+  min-width: 0;
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
+  background: var(--paper);
   font-size: 14px;
   color: var(--ink);
-  box-sizing: border-box;
+}
+
+.mg-access-form input:focus {
+  outline: none;
+  border-color: var(--chip-blue);
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
 }
 
 .mg-access-form .auth-submit {
@@ -326,7 +238,6 @@ html, body {
   padding: 0 20px;
 }
 
-/* This page does not load auth.css or account.css. */
 .auth-submit {
   width: 100%;
   min-height: 44px;
@@ -334,27 +245,20 @@ html, body {
   background: var(--ink);
   color: var(--paper);
   border: none;
-  border-radius: var(--r-pill);
+  border-radius: 11px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
-.auth-submit:hover:not(:disabled) { opacity: 0.88; }
+
+.auth-submit:hover:not(:disabled) { background: var(--chip-blue); color: #ffffff !important; }
 .auth-submit:active:not(:disabled) { transform: scale(0.98); }
-.auth-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+.auth-submit:disabled { opacity: 0.45; cursor: not-allowed; }
 
-@media (max-width: 480px) {
-  .mg-access-form { flex-direction: column; }
-  .mg-access-form .auth-submit { width: 100%; }
-}
+.auth-submit--danger { background: #dc2626; color: #ffffff !important; }
+.auth-submit--danger:hover:not(:disabled) { background: #b91c1c; }
 
-.auth-submit--danger {
-  background: #C0392B;
-}
-.auth-submit--danger:hover { background: #A93226; }
-
-/* ---------- Toast ---------- */
 .mg-toast {
   position: fixed;
   bottom: 28px;
@@ -369,7 +273,7 @@ html, body {
   border-radius: var(--r-pill);
   font-size: 13px;
   font-weight: 600;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card-2);
   z-index: 2100;
   animation: mg-toast-in 0.2s ease;
 }
@@ -381,29 +285,15 @@ html, body {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-@media (max-width: 700px) {
-  .group-summary {
-    padding: 20px;
-  }
-
-  .seat-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  }
-}
-
 @media (max-width: 560px) {
-  .mg-section__head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .mg-section--danger .auth-submit {
-    width: 100% !important;
-  }
+  .mg-section__head { align-items: flex-start; flex-direction: column; }
+  .mg-section--danger .auth-submit { width: 100% !important; }
 }
 
 @media (max-width: 480px) {
+  .mg-access-form { flex-direction: column; }
+  .mg-access-form .auth-submit { width: 100%; }
   .seat-grid { grid-template-columns: 1fr; }
-  .group-summary { flex-direction: column; align-items: flex-start; }
+  .group-summary { flex-direction: column; align-items: flex-start; padding: 20px; }
   .group-summary__price { text-align: left; }
 }

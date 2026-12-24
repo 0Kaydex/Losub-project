@@ -15,10 +15,35 @@ document.addEventListener("DOMContentLoaded", async () => {
   const statusClass = { active: "paid", full: "full" };
   const statusLabel = { active: "Active", full: "Full" };
 
+  const MAX_ACCESS_LEN = 2000;
+
   function escapeHtml(str) {
     const div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;
+  }
+
+  function splitLoginAndNote(raw) {
+    const text = String(raw ?? "").trim();
+    if (!text) return { loginDetails: "", note: "" };
+
+    const blockMatch = text.match(/^(?:([\s\S]*?)\r?\n\r?\n)?Note:\r?\n([\s\S]*)$/);
+    if (blockMatch) {
+      return {
+        loginDetails: (blockMatch[1] || "").trim(),
+        note: (blockMatch[2] || "").trim(),
+      };
+    }
+
+    return { loginDetails: text, note: "" };
+  }
+
+  function combineLoginAndNote(loginDetails, note) {
+    const cleanLogin = String(loginDetails ?? "").trim();
+    const cleanNote = String(note ?? "").trim();
+    if (!cleanLogin) return "";
+    if (!cleanNote) return cleanLogin;
+    return `${cleanLogin}\n\nNote:\n${cleanNote}`;
   }
 
   function getFiltered() {
@@ -150,11 +175,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const openGroupPlanSelect = document.getElementById("openGroupPlanSelect");
   const openGroupLabelInput = document.getElementById("openGroupLabelInput");
   const openGroupAccessInput = document.getElementById("openGroupAccessInput");
+  const openGroupNoteInput = document.getElementById("openGroupNoteInput");
   const openGroupForm = document.getElementById("openGroupForm");
 
   function syncOpenGroupAccess() {
     const selected = unmanagedPlans.find(p => String(p.id) === String(openGroupPlanSelect.value));
     openGroupAccessInput.value = "";
+    openGroupNoteInput.value = "";
     const usedLabels = new Set(allGroups.map(g => g.label?.toLowerCase()));
     let number = (selected?.group_count || 0) + 1;
     while (usedLabels.has(`${selected?.name || "Group"} ${number}`.toLowerCase())) number++;
@@ -180,12 +207,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   openGroupForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const rawLogin = openGroupAccessInput.value.trim();
+    const rawNote = openGroupNoteInput.value.trim();
+    if (rawNote && !rawLogin) {
+      alert("Add login details before saving a note.");
+      return;
+    }
+    const combined = combineLoginAndNote(rawLogin, rawNote);
+    if (combined.length > MAX_ACCESS_LEN) {
+      alert(`Login details and note combined must be ${MAX_ACCESS_LEN} characters or fewer.`);
+      return;
+    }
+
     const btn = document.getElementById("confirmOpenGroup");
     btn.disabled = true;
     try {
       await Losub.rpc("admin_create_group", {
         p_plan_id: openGroupPlanSelect.value,
-        p_access_link: openGroupAccessInput.value.trim() || null,
+        p_access_link: combined || null,
         p_label: openGroupLabelInput.value.trim() || null,
       });
 
@@ -202,15 +241,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   const editForm = document.getElementById("editGroupForm");
   const editLabelInput = document.getElementById("editGroupLabelInput");
   const editAccessInput = document.getElementById("editGroupAccessInput");
+  const editNoteInput = document.getElementById("editGroupNoteInput");
 
   function openEditModal(id) {
     const group = allGroups.find(g => String(g.id) === String(id));
     if (!group) return;
     pendingEditId = group.id;
     document.getElementById("editGroupSub").textContent =
-      `Assign a unique label and login details to ${group.plan}.`;
+      `Assign a unique label, login details, and optional note to ${group.plan}.`;
     editLabelInput.value = group.label || group.plan;
-    editAccessInput.value = group.accessLink || "";
+    const { loginDetails, note } = splitLoginAndNote(group.accessLink);
+    editAccessInput.value = loginDetails;
+    editNoteInput.value = note;
     editOverlay.hidden = false;
   }
   function closeEditModal() {
@@ -224,12 +266,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   editForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const combined = combineLoginAndNote(editAccessInput.value, editNoteInput.value);
+    if (!combined) {
+      alert("Enter login details for this group.");
+      return;
+    }
+    if (combined.length > MAX_ACCESS_LEN) {
+      alert(`Login details and note combined must be ${MAX_ACCESS_LEN} characters or fewer.`);
+      return;
+    }
+
     const btn = document.getElementById("confirmEditGroup");
     btn.disabled = true;
     try {
       await Losub.rpc("admin_set_group_details", {
         p_id: pendingEditId,
-        p_access_link: editAccessInput.value.trim(),
+        p_access_link: combined,
         p_label: editLabelInput.value.trim(),
       });
       closeEditModal();

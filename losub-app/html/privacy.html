@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Privacy Policy describing the real data Losub stores and the providers it uses." />
+  <script src="../js/theme.js"></script>
+  <title>Privacy Policy — Losub</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/navbar.css" />
+  <link rel="stylesheet" href="../css/hero.css" />
+  <link rel="stylesheet" href="../css/footer.css" />
+  <link rel="stylesheet" href="../css/docs.css" />
+</head>
+<body class="landing-page">
+
+  <header class="navbar navbar--hero">
+    <div class="wrap navbar__inner">
+      <a href="/" class="navbar__logo">
+        <img src="../images/logo1.png" alt="Losub logo" />
+        <span>Losub</span>
+      </a>
+      <nav class="navbar__links" aria-label="Primary navigation">
+        <a href="/#subscriptions">Plans</a>
+        <a href="/#how">How it works</a>
+        <a href="/#features">Features</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/help">Help</a>
+      </nav>
+      <div class="navbar__actions">
+        <button type="button" class="theme-toggle navbar__theme-toggle" data-theme-toggle aria-pressed="false">
+          <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
+        </button>
+        <a href="/login" class="navbar__login">Log in</a>
+        <a href="/signup" class="navbar__signup">Get started</a>
+        <button type="button" class="navbar__burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <nav class="navbar__mobile-menu" id="mobileMenu" aria-label="Mobile navigation">
+      <a href="/#subscriptions">Plans</a>
+      <a href="/#how">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#faq">FAQ</a>
+      <a href="/help">Help</a>
+      <a href="/login" class="navbar__login">Log in</a>
+      <a href="/signup" class="navbar__signup">Get started</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
+        <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="docs-hero">
+      <div class="docs-hero__grid" aria-hidden="true"></div>
+      <div class="wrap docs-hero__inner">
+        <span class="section-tag">LEGAL</span>
+        <h1>Privacy Policy</h1>
+        <p>Exactly what data Losub collects to run your account, wallet, groups, and airtime/data orders—and which infrastructure providers process it.</p>
+        <div class="docs-meta">Effective date: December 2026</div>
+      </div>
+    </section>
+
+    <div class="wrap docs-layout">
+      <aside class="docs-toc" aria-label="On this page">
+        <h2>Sections</h2>
+        <ul>
+          <li><a href="#data">1. Data we collect</a></li>
+          <li><a href="#usage">2. How we use it</a></li>
+          <li><a href="#access">3. Access controls</a></li>
+          <li><a href="#providers">4. Third-party processors</a></li>
+          <li><a href="#choices">5. Your controls</a></li>
+        </ul>
+      </aside>
+
+      <div class="docs-body">
+        <section class="doc-card" id="data">
+          <h2>1. Data we collect</h2>
+          <ul>
+            <li><strong>Account profile:</strong> Full name, email address, optional phone number, account role, and the timestamp when you accepted our Terms of Use.</li>
+            <li><strong>Authentication data:</strong> Managed through Supabase Auth (email/password credentials or Google Sign-In identity).</li>
+            <li><strong>Wallet &amp; transaction ledger:</strong> Wallet balance, transaction type, amount, status, description, and payment reference IDs. Losub does not store your raw card numbers.</li>
+            <li><strong>Group &amp; messaging data:</strong> Group memberships, renewal dates, waitlist entries, group chat messages, and support threads with Losub admins.</li>
+            <li><strong>Notifications &amp; email queue:</strong> In-app notifications and transactional email logs (such as reminders and support replies).</li>
+          </ul>
+        </section>
+
+        <section class="doc-card" id="usage">
+          <h2>2. How we use your data</h2>
+          <ul>
+            <li>To create and authenticate your account and verify payments.</li>
+            <li>To assign seats, track renewals, send reminders, and fulfill airtime/data orders.</li>
+            <li>To let you communicate inside groups and reach Losub support.</li>
+            <li>To maintain audit records and prevent duplicate charges or abuse.</li>
+          </ul>
+          <p>Losub does not sell your personal information to advertisers.</p>
+        </section>
+
+        <section class="doc-card" id="access">
+          <h2>3. Database &amp; credential access controls</h2>
+          <p>Losub enforces row-level security (RLS) on public database tables so users can only read their own profile, wallet, transactions, waitlist entries, and notifications. Protected group access links and login details are returned only to the group manager or paid group members—never in public catalog endpoints or notifications.</p>
+        </section>
+
+        <section class="doc-card" id="providers">
+          <h2>4. Third-party processors</h2>
+          <p>Losub relies on the following services strictly to operate core app features:</p>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Supabase</strong></td>
+                  <td>Authentication, PostgreSQL database, row-level security, and server functions.</td>
+                </tr>
+                <tr>
+                  <td><strong>Flutterwave / Paystack</strong></td>
+                  <td>Processing and verifying NGN wallet funding payments.</td>
+                </tr>
+                <tr>
+                  <td><strong>Gsubz</strong></td>
+                  <td>Fulfilling Nigerian airtime and data orders placed from your wallet.</td>
+                </tr>
+                <tr>
+                  <td><strong>Resend</strong></td>
+                  <td>Sending transactional emails such as reminders and notifications.</td>
+                </tr>
+                <tr>
+                  <td><strong>Google Sign-In</strong></td>
+                  <td>Optional OAuth sign-in if you choose “Continue with Google”.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="doc-card" id="choices">
+          <h2>5. Your controls &amp; support</h2>
+          <p>You can update profile details from your <a href="/account">Account</a> page and download your wallet transaction history anytime from <a href="/wallet">Wallet</a>. For data questions or account requests, reach out through the in-app support thread described in the <a href="/help#contact">Help Center</a>.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__top">
+      <div class="footer__brand">
+        <a href="/" class="footer__logo">
+          <img src="../images/logo1.png" alt="Losub logo" />
+          <span>Losub</span>
+        </a>
+        <p class="footer__desc">Shared subscriptions, NGN wallet billing, and Nigerian airtime &amp; data top-ups in one dashboard.</p>
+        <a href="/help#contact" class="footer__contact">Contact support →</a>
+      </div>
+      <div class="footer__col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/#subscriptions">Starter plans</a></li>
+          <li><a href="/#how">How it works</a></li>
+          <li><a href="/#features">Platform features</a></li>
+          <li><a href="/browse">Browse catalog</a></li>
+          <li><a href="/wallet">Wallet</a></li>
+          <li><a href="/airtime">Airtime &amp; data</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/help">Help Center</a></li>
+          <li><a href="/help#sharing-guide">Sharing guide</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+          <li><a href="/help#contact">Contact support</a></li>
+          <li><a href="/login">Log in</a></li>
+          <li><a href="/signup">Sign up</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/terms">Terms of Use</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/cookies">Cookie &amp; Storage Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer__bottom">
+      <p>© 2026 Losub. All rights reserved.</p>
+      <p>Independent platform — not affiliated with or endorsed by any listed subscription service.</p>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+</body>
+</html>

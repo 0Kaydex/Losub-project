@@ -81,10 +81,9 @@
           <section class="panel" id="accessPanel" hidden>
             <div class="section-header"><h2 id="accessPanelTitle">Plan access</h2></div>
             <p class="manager-note" id="accessPanelNote">Your manager shared the link to access this plan.</p>
-            <pre id="accessDetailsText" hidden style="white-space:pre-wrap;word-break:break-word;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></pre>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <button type="button" id="copyAccessDetailsBtn" class="auth-submit" hidden>Copy login details</button>
-              <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit">Open access link</a>
+            <div class="access-actions">
+              <button type="button" id="viewLoginBtn" class="auth-submit" hidden>View login</button>
+              <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit" hidden>Open access link</a>
             </div>
           </section>
 
@@ -117,6 +116,24 @@
         </aside>
       </div>
       </main>
+    </div>
+  </div>
+
+  <!-- ============ LOGIN DETAILS MODAL ============ -->
+  <div class="modal-overlay" id="loginDetailsOverlay" hidden>
+    <div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginDetailsModalTitle">
+      <button type="button" class="modal__close" id="loginDetailsClose" aria-label="Close">&times;</button>
+      <h2 id="loginDetailsModalTitle">Login details</h2>
+      <p class="modal__sub">Keep these shared account login details private. Copy each field below to sign in.</p>
+      <div class="login-note" id="loginNoteBox" hidden>
+        <span class="login-note__label">Note</span>
+        <p class="login-note__text" id="loginNoteText"></p>
+      </div>
+      <div class="login-fields" id="loginFieldsList"></div>
+      <p class="login-copy-error" id="loginCopyError" role="alert" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="auth-submit" id="loginDetailsDone">Close</button>
+      </div>
     </div>
   </div>
 

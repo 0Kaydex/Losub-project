@@ -19,6 +19,235 @@ document.addEventListener("DOMContentLoaded", async () => {
     return div.innerHTML;
   }
 
+  function splitLoginAndNote(raw) {
+    const text = String(raw ?? "").trim();
+    if (!text) return { loginDetails: "", note: "" };
+
+    const blockMatch = text.match(/^(?:([\s\S]*?)\r?\n\r?\n)?Note:\r?\n([\s\S]*)$/);
+    if (blockMatch) {
+      return {
+        loginDetails: (blockMatch[1] || "").trim(),
+        note: (blockMatch[2] || "").trim(),
+      };
+    }
+
+    return { loginDetails: text, note: "" };
+  }
+
+  function prettifyFieldLabel(raw) {
+    const cleaned = String(raw ?? "")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleaned) return "Details";
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
+  function isEmailLike(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function parseLoginFields(rawText) {
+    const text = String(rawText ?? "").trim();
+    if (!text) return [];
+
+    // Support JSON objects saved by admins, e.g. {"email":"...","password":"..."}
+    if (text.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const jsonFields = Object.entries(parsed)
+            .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+            .map(([k, v]) => ({
+              label: prettifyFieldLabel(k),
+              value: typeof v === "object" ? JSON.stringify(v) : String(v).trim(),
+            }));
+          if (jsonFields.length) return jsonFields;
+        }
+      } catch {
+        // Fall through to line-based parsing.
+      }
+    }
+
+    const lines = text
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const fields = [];
+    for (const line of lines) {
+      // Handle "email@example.com:password" (no space after colon)
+      const emailColonMatch = line.match(/^([^\s@:]+@[^\s@:]+\.[^\s@:]+):(.+)$/);
+      if (emailColonMatch && !emailColonMatch[2].startsWith("//")) {
+        fields.push({ label: "Email", value: emailColonMatch[1].trim() });
+        const rest = emailColonMatch[2].trim();
+        if (rest) fields.push({ label: "Password", value: rest });
+        continue;
+      }
+
+      // Handle "email@example.com | password" or "email@example.com / password"
+      const pairMatch = line.match(/^([^\s@|]+@[^\s@|]+\.[^\s@|]+)\s*(?:\||\/)\s*(.+)$/);
+      if (pairMatch) {
+        fields.push({ label: "Email", value: pairMatch[1].trim() });
+        const rest = pairMatch[2].trim();
+        if (rest) fields.push({ label: "Password", value: rest });
+        continue;
+      }
+
+      // Handle "Label: value" or "Label = value" (skipping URL schemes like https://)
+      const kvMatch = line.match(/^([A-Za-z][A-Za-z0-9 _\-/]{0,31})\s*[:=]\s*(.+)$/);
+      if (kvMatch && !/^https?$/i.test(kvMatch[1].trim())) {
+        const value = kvMatch[2].trim();
+        if (value) {
+          fields.push({ label: prettifyFieldLabel(kvMatch[1]), value });
+          continue;
+        }
+      }
+
+      fields.push({ label: null, value: line });
+    }
+
+    // Assign sensible labels to unlabeled lines (e.g. email on line 1, password on line 2)
+    const unlabeled = fields.filter(f => !f.label);
+    if (unlabeled.length === 2 && isEmailLike(unlabeled[0].value)) {
+      unlabeled[0].label = "Email";
+      unlabeled[1].label = "Password";
+    } else {
+      let noteIndex = 1;
+      for (const field of unlabeled) {
+        if (isEmailLike(field.value)) {
+          field.label = "Email";
+        } else if (fields.length === 1) {
+          field.label = "Login";
+        } else {
+          field.label = fields.some(f => f.label && f.label !== "Details")
+            ? "Note"
+            : `Details ${noteIndex++}`;
+        }
+      }
+    }
+
+    return fields;
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall through to execCommand fallback.
+      }
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    document.body.appendChild(textarea);
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    textarea.remove();
+    return ok;
+  }
+
+  function setupLoginDetailsModal(triggerBtn, planName, rawDetails) {
+    const overlay = document.getElementById("loginDetailsOverlay");
+    const titleEl = document.getElementById("loginDetailsModalTitle");
+    const noteBox = document.getElementById("loginNoteBox");
+    const noteText = document.getElementById("loginNoteText");
+    const fieldsList = document.getElementById("loginFieldsList");
+    const closeBtn = document.getElementById("loginDetailsClose");
+    const doneBtn = document.getElementById("loginDetailsDone");
+    const errorEl = document.getElementById("loginCopyError");
+    const { loginDetails, note } = splitLoginAndNote(rawDetails);
+    const fields = parseLoginFields(loginDetails);
+
+    titleEl.textContent = planName ? `${planName} login details` : "Login details";
+    if (note) {
+      noteText.textContent = note;
+      noteBox.hidden = false;
+    } else {
+      noteText.textContent = "";
+      noteBox.hidden = true;
+    }
+    fieldsList.innerHTML = "";
+    fieldsList.hidden = !fields.length;
+    errorEl.hidden = true;
+
+    for (const field of fields) {
+      const row = document.createElement("div");
+      row.className = "login-field";
+
+      const content = document.createElement("div");
+      content.className = "login-field__content";
+
+      const label = document.createElement("span");
+      label.className = "login-field__label";
+      label.textContent = field.label;
+
+      const value = document.createElement("span");
+      value.className = "login-field__value";
+      value.textContent = field.value;
+
+      content.append(label, value);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "login-field__copy";
+      copyBtn.textContent = "Copy";
+      copyBtn.setAttribute("aria-label", `Copy ${field.label}`);
+
+      let resetTimer = null;
+      copyBtn.addEventListener("click", async () => {
+        errorEl.hidden = true;
+        const ok = await copyToClipboard(field.value);
+        if (!ok) {
+          errorEl.textContent = `Couldn't copy automatically. Select the ${field.label} text and copy it manually.`;
+          errorEl.hidden = false;
+          return;
+        }
+        clearTimeout(resetTimer);
+        copyBtn.textContent = "Copied!";
+        copyBtn.classList.add("is-copied");
+        resetTimer = setTimeout(() => {
+          copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("is-copied");
+        }, 1800);
+      });
+
+      row.append(content, copyBtn);
+      fieldsList.appendChild(row);
+    }
+
+    function openModal() {
+      errorEl.hidden = true;
+      overlay.hidden = false;
+      closeBtn.focus();
+    }
+
+    function closeModal() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      triggerBtn.focus();
+    }
+
+    triggerBtn.addEventListener("click", openModal);
+    closeBtn.addEventListener("click", closeModal);
+    doneBtn.addEventListener("click", closeModal);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.hidden) closeModal();
+    });
+  }
+
   async function loadGroupNotifications() {
     // Notifications aren't tied to a specific group yet, so this shows your
     // most recent notifications generally rather than filtered to this group.
@@ -85,44 +314,40 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     document.getElementById("messageGroupLink").href = `/messages?group=${groupId}`;
 
+    const accessPanel = document.getElementById("accessPanel");
+    const accessPanelTitle = document.getElementById("accessPanelTitle");
+    const accessPanelNote = document.getElementById("accessPanelNote");
+    const viewLoginBtn = document.getElementById("viewLoginBtn");
+    const linkOut = document.getElementById("accessLinkOut");
+
     if (isUnmanaged) {
-      document.getElementById("accessPanel").hidden = false;
-      const linkOut = document.getElementById("accessLinkOut");
-      const detailsText = document.getElementById("accessDetailsText");
-      const copyBtn = document.getElementById("copyAccessDetailsBtn");
-      document.getElementById("accessPanelTitle").textContent = "Login details";
+      accessPanel.hidden = false;
+      accessPanelTitle.textContent = "Login details";
+      linkOut.hidden = true;
+      linkOut.removeAttribute("href");
+      viewLoginBtn.hidden = false;
+
+      const rawLogin = typeof g.accessLink === "string" ? g.accessLink.trim() : "";
       if (g.loginPending) {
-        document.getElementById("accessPanelNote").textContent =
+        accessPanelNote.textContent =
           "Your login details are being prepared. We'll notify you as soon as they're ready.";
-        detailsText.hidden = true;
-        copyBtn.hidden = true;
-        linkOut.hidden = true;
-      } else if (g.accessLink) {
-        document.getElementById("accessPanelNote").textContent =
+        viewLoginBtn.disabled = true;
+        viewLoginBtn.title = "Login details aren't ready yet";
+      } else if (rawLogin) {
+        accessPanelNote.textContent =
           "Keep these shared account login details private. They are only visible while your payment is up to date.";
-        detailsText.textContent = g.accessLink;
-        detailsText.hidden = false;
-        copyBtn.hidden = false;
-        copyBtn.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(g.accessLink);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => { copyBtn.textContent = "Copy login details"; }, 1800);
-          } catch {
-            alert("Select the text above and copy it.");
-          }
-        });
-        const isHttpUrl = /^https?:\/\/\S+$/i.test(g.accessLink.trim());
-        if (isHttpUrl) {
-          linkOut.href = g.accessLink.trim();
-          linkOut.hidden = false;
-        } else {
-          linkOut.hidden = true;
-        }
+        viewLoginBtn.disabled = false;
+        viewLoginBtn.removeAttribute("title");
+        setupLoginDetailsModal(viewLoginBtn, g.plan, rawLogin);
+      } else {
+        accessPanelNote.textContent =
+          "Login details are only visible while your payment is up to date.";
+        viewLoginBtn.disabled = true;
+        viewLoginBtn.title = "Login details are unavailable right now";
       }
     } else if (g.accessLink) {
-      document.getElementById("accessPanel").hidden = false;
-      const linkOut = document.getElementById("accessLinkOut");
+      accessPanel.hidden = false;
+      viewLoginBtn.hidden = true;
       linkOut.href = g.accessLink;
       linkOut.hidden = false;
     }

@@ -1,46 +1,78 @@
+/* ===========================================================
+   FAQ Accordion
+   =========================================================== */
+
 .faq {
-  padding: 0 0 96px;
+  padding: 20px 0 88px;
+  background: var(--land-bg);
+}
+
+.faq__header {
+  text-align: center;
 }
 
 .faq h2 {
+  margin-top: 14px;
   text-align: center;
-  font-size: clamp(26px, 3.4vw, 34px);
+  font-size: clamp(28px, 3.4vw, 36px);
   font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--land-ink);
 }
 
 .faq__list {
   margin: 40px auto 0;
-  max-width: 720px;
-  border-top: 1px solid var(--line);
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .faq-item {
-  border-bottom: 1px solid var(--line);
+  background: var(--land-surface);
+  border: 1px solid var(--land-border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+
+.faq-item.is-open {
+  border-color: rgba(22, 130, 254, 0.45);
 }
 
 .faq-item__question {
   width: 100%;
   background: none;
   border: none;
-  padding: 22px 4px;
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 16px;
+  gap: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   text-align: left;
-  color: var(--ink);
+  color: var(--land-ink);
 }
 
 .faq-item__chevron {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink-soft);
-  transition: transform 0.2s ease;
+  color: var(--land-muted);
+  background: var(--land-surface-2);
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
-.faq-item.is-open .faq-item__chevron { transform: rotate(180deg); }
+.faq-item.is-open .faq-item__chevron {
+  transform: rotate(180deg);
+  color: #1682fe;
+  background: rgba(22, 130, 254, 0.12);
+}
 
 .faq-item__answer {
   display: grid;
@@ -55,11 +87,11 @@
 .faq-item__answer p {
   overflow: hidden;
   font-size: 14.5px;
-  color: var(--ink-soft);
-  line-height: 1.6;
-  padding-right: 40px;
+  color: var(--land-muted);
+  line-height: 1.65;
+  padding: 0 24px;
 }
 
 .faq-item.is-open .faq-item__answer p {
-  padding-bottom: 20px;
+  padding-bottom: 22px;
 }

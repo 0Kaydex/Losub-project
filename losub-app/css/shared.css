@@ -1,4 +1,7 @@
-/* Common page shell */
+/* ===========================================================
+   Shared components — panels, pills, tabs, modals
+   =========================================================== */
+
 .page {
   padding-top: calc(var(--header-h) + 32px);
   padding-bottom: 80px;
@@ -6,56 +9,47 @@
   background: var(--paper);
 }
 
-.page__header h1 {
+.page__header {
+  margin-bottom: 24px;
+}
+
+.page__header h1,
+.page__header h2 {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: clamp(22px, 2.6vw, 26px);
   font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--ink);
-  
 }
 
 .page__header p {
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--ink-soft);
-  font-size: 16px;
-  padding-bottom: 8px;
-   /* border: 2px solid red; */
-  
+  font-size: 14.5px;
+  line-height: 1.55;
 }
-/* Back button */
-/* .back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  margin-bottom: 16px;
-  padding: 4px 0;
-}
-.back-btn:hover { color: var(--ink); }
-.back-btn__arrow { font-size: 16px; line-height: 1; } */
 
 /* Panels */
 .panel {
   background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-soft);
   padding: 24px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
 .section-header h2 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -63,28 +57,41 @@
 .link-btn {
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--chip-blue);
   border: none;
   background: none;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.link-btn:hover { color: var(--ink); }
 
-/* Status pills (reused across group/payments/browse) */
+.link-btn:hover {
+  background: var(--chip-accent);
+  color: var(--ink);
+}
+
+/* Status pills (reused across group/payments/browse/admin) */
 .status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 4px 10px;
   border-radius: var(--r-pill);
   white-space: nowrap;
 }
+
 .status-pill--paid,
-.status-pill--open { background: var(--pastel-mint); color: #1f5c3f; }
+.status-pill--open { background: var(--pastel-mint); color: #166534; }
 .status-pill--pending,
-.status-pill--filling { background: var(--pastel-sand); color: #7a5a12; }
+.status-pill--filling { background: var(--pastel-sand); color: #92400e; }
 .status-pill--defaulted,
-.status-pill--failed { background: var(--pastel-pink); color: #8c2a3f; }
-.status-pill--full { background: var(--pastel-lilac); color: #4a3b6b; }
-.status-pill--danger { background: var(--pastel-pink); color: #8c2a3f; margin-left: 6px; }
+.status-pill--failed { background: var(--pastel-pink); color: #9f1239; }
+.status-pill--full { background: var(--pastel-lilac); color: #5b21b6; }
+.status-pill--danger { background: var(--pastel-pink); color: #9f1239; margin-left: 6px; }
 
 .empty-state {
   text-align: center;
@@ -93,75 +100,108 @@
   font-size: 14px;
 }
 
-/* Simple tab bar (used on notifications + payment history) */
+/* Tab bar (used on notifications + wallet) */
 .tab-bar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--note);
+  border: 1px solid var(--line);
 }
 
 .tab-bar__btn {
-  padding: 8px 16px;
+  padding: 7px 15px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 1px solid transparent;
+  background: transparent;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-soft);
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tab-bar__btn:hover {
+  color: var(--ink);
 }
 
 .tab-bar__btn.is-active {
   background: var(--ink);
   color: var(--paper);
-  border-color: var(--ink);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.28);
 }
 
-/* ---------- Shared modal (used across browse, manage-group, wallet, etc.) ---------- */
+/* ---------- Shared modal (browse, manage-group, wallet, group, etc.) ---------- */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(20, 18, 14, 0.45);
+  background: rgba(7, 11, 20, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2000;
   padding: 20px;
 }
+
 .modal-overlay[hidden] { display: none; }
 
 .modal {
   position: relative;
   background: var(--surface);
-  border-radius: var(--r-lg);
-  max-width: 420px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 30px 70px -24px rgba(2, 6, 23, 0.45);
+  max-width: 440px;
   width: 100%;
   padding: 32px 28px 28px;
   max-height: 90vh;
   overflow-y: auto;
+  animation: modal-pop 0.18s ease;
+}
+
+@keyframes modal-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal__close {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  border: none;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 50%;
   background: none;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.modal__close:hover {
+  background: var(--note);
+  color: var(--ink);
 }
 
 .modal h2 {
   font-size: 20px;
   font-weight: 700;
   color: var(--ink);
+  padding-right: 32px;
 }
 
 .modal__sub {
   margin-top: 8px;
   font-size: 14px;
   color: var(--ink-soft);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .modal__terms {
@@ -169,7 +209,7 @@
   padding-left: 18px;
   font-size: 13px;
   color: var(--ink-soft);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .modal__actions {
@@ -177,9 +217,10 @@
   flex-direction: column;
   gap: 10px;
   align-items: center;
-  margin-top: 8px;
+  margin-top: 14px;
 }
 
 @media (max-width: 720px) {
   .page { padding-top: calc(var(--header-h) + 20px); }
+  .panel { padding: 20px; }
 }

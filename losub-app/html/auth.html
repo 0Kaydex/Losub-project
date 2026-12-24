@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="../js/theme.js"></script>
 <title>Log in or Sign up — Losub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../css/base.css" />
 <link rel="stylesheet" href="../css/auth.css" />
 </head>
 <body class="auth-body">
 
   <header class="auth-topbar">
-    <a href="/home" class="auth-logo">Losub</a>
+    <a href="/" class="auth-logo">
+      <img src="../images/logo1.png" alt="Losub logo" />
+      <span>Losub</span>
+    </a>
     <button type="button" class="theme-toggle auth-theme-toggle" data-theme-toggle aria-pressed="false">
       <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
     </button>
@@ -170,7 +176,7 @@
 </label>
         <label class="auth-check">
           <input type="checkbox" required />
-          <span>I agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a></span>
+          <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
         </label>
 
         <button type="submit" class="auth-submit">Create account</button>

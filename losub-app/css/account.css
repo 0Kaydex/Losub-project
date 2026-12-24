@@ -1,50 +1,53 @@
+/* ===========================================================
+   My Account — fixed surface contrast & crisp form layout
+   =========================================================== */
+
 .wrap--narrow {
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto;
-  padding-left: var(--gutter);
-  padding-right: var(--gutter);
   padding-bottom: 64px;
 }
 
-/* ---------- Page header ---------- */
-.page__header {
-  margin-bottom: 24px;
-}
+.page__header { margin-bottom: 24px; }
+
 .page__header h2 {
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 24px;
-  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 26px);
+  margin: 0 0 6px;
 }
+
 .page__header p {
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: 14.5px;
   margin: 0;
 }
 
-/* ---------- Panels ---------- */
 .panel {
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg, 16px);
-  padding: 28px;
+  border-radius: var(--r-lg);
+  padding: 26px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.04);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
+
 .panel:hover {
-  box-shadow: 0 4px 16px rgba(20, 20, 20, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 .section-header {
   margin-bottom: 20px;
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
+
 .section-header h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--font-display);
   font-size: 17px;
   margin: 0 0 4px;
 }
+
 .section-header__sub {
   font-size: 13px;
   color: var(--ink-soft);
@@ -54,10 +57,9 @@
 .panel__footer {
   display: flex;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
-/* ---------- Form fields ---------- */
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -79,20 +81,18 @@
   font-weight: 400;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.auth-field input:hover {
-  border-color: var(--ink-soft, #999);
-}
+.auth-field input:hover { border-color: var(--ink-faint); }
 
 .auth-field input:focus {
   outline: none;
   border-color: var(--chip-blue);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chip-blue) 25%, transparent);
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.18);
 }
 
 .auth-field__hint {
@@ -102,33 +102,39 @@
 }
 
 .auth-submit {
-  padding: 12px 24px;
+  padding: 11px 22px;
   background: var(--ink);
   color: var(--paper);
   border: none;
-  border-radius: var(--r-pill);
+  border-radius: 11px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
-.auth-submit:hover:not(:disabled) { opacity: 0.88; }
+
+.auth-submit:hover:not(:disabled) {
+  background: var(--chip-blue);
+  color: #ffffff !important;
+}
+
 .auth-submit:active:not(:disabled) { transform: scale(0.98); }
-.auth-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+.auth-submit:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .auth-message {
-  padding: 10px 14px;
-  border-radius: var(--r-md);
+  padding: 11px 14px;
+  border-radius: 12px;
   font-size: 13px;
   margin-bottom: 16px;
 }
-.auth-message--error { background: var(--pastel-pink); color: #8c2a3f; }
-.auth-message--success { background: var(--pastel-mint); color: #1f5c3f; }
+
+.auth-message--error { background: var(--pastel-pink); color: #9f1239; }
+.auth-message--success { background: var(--pastel-mint); color: #166534; }
 
 /* ---------- Profile summary card ---------- */
 .profile-summary {
-  background: linear-gradient(135deg, var(--pastel-lilac), var(--pastel-sky));
-  border: none;
+  background: linear-gradient(135deg, var(--pastel-sky), var(--pastel-lilac));
+  border-color: rgba(22, 130, 254, 0.22);
 }
 
 .profile-header {
@@ -138,30 +144,31 @@
 }
 
 .profile-header__avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--paper);
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
   color: var(--ink);
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(20, 20, 20, 0.12);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.18);
 }
 
 .profile-header__name {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .profile-header__email {
-  font-size: 13px;
-  color: var(--ink-soft, rgba(20,20,20,0.65));
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
 }
 
 /* ---------- Roles ---------- */
@@ -172,26 +179,26 @@
 }
 
 .role-chip {
-  padding: 8px 14px;
+  padding: 7px 14px;
   border-radius: var(--r-pill);
   background: var(--pastel-sky);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-  transition: transform 0.1s ease;
+  transition: transform 0.12s ease;
 }
-.role-chip:hover { transform: translateY(-1px); }
 
+.role-chip:hover { transform: translateY(-1px); }
 .role-chip--manager { background: var(--pastel-lilac); }
 
 /* ---------- Logout ---------- */
 .logout-btn {
   width: 100%;
-  padding: 14px;
-  border-radius: var(--r-pill);
+  padding: 13px;
+  border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--paper);
-  color: #8c2a3f;
+  background: var(--surface);
+  color: #9f1239;
   font-weight: 700;
   font-size: 14px;
   margin-top: 8px;
@@ -200,10 +207,15 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
+
 .logout-btn__icon { width: 16px; height: 16px; }
-.logout-btn:hover { background: var(--pastel-pink); }
+
+.logout-btn:hover {
+  background: var(--pastel-pink);
+  border-color: rgba(190, 18, 60, 0.35);
+}
 
 @media (max-width: 520px) {
   .field-row { grid-template-columns: 1fr; }

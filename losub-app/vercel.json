@@ -9,6 +9,22 @@
       "destination": "/html/index.html"
     },
     {
+      "source": "/help",
+      "destination": "/html/help.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/html/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/html/privacy.html"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/html/cookies.html"
+    },
+    {
       "source": "/dashboard",
       "destination": "/html/dashboard.html"
     },
