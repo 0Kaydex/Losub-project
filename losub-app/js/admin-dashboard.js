@@ -14,13 +14,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("statTotalUsers").textContent = (data.totalUsers ?? 0).toLocaleString();
       document.getElementById("statActiveGroups").textContent = data.activeGroups ?? 0;
       document.getElementById("statFlaggedManagers").textContent = data.closeRequests ?? 0;
-      document.getElementById("statPendingVerifications").textContent = data.pendingVerifications ?? 0;
     } catch (error) {
       Losub.showError(error);
       document.getElementById("statTotalUsers").textContent = "—";
       document.getElementById("statActiveGroups").textContent = "—";
       document.getElementById("statFlaggedManagers").textContent = "—";
-      document.getElementById("statPendingVerifications").textContent = "—";
     }
   }
 
@@ -68,25 +66,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  async function loadPendingVerifications() {
-    const list = document.getElementById("pendingVerificationsList");
-    try {
-      const { verifications = [] } = await Losub.rpc("admin_list_verifications");
-      const pending = verifications.filter(item => item.status === "pending");
-      list.innerHTML = pending.length
-        ? pending.slice(0, 5).map(item => `
-            <li class="admin-list__item">
-              <span class="admin-list__name">${escapeHtml(item.fullname)}</span>
-              <span class="admin-list__meta">${escapeHtml(item.email)}</span>
-            </li>
-          `).join("")
-        : `<li class="admin-list__meta">No pending verifications.</li>`;
-    } catch (error) {
-      Losub.showError(error);
-      list.innerHTML = `<li class="admin-list__meta">Couldn't load verifications.</li>`;
-    }
-  }
-
   async function loadRecentActions() {
     const list = document.getElementById("recentActionsList");
     try {
@@ -105,5 +84,5 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  await Promise.all([loadStats(), loadRecentGroups(), loadPendingManagers(), loadPendingVerifications(), loadRecentActions()]);
+  await Promise.all([loadStats(), loadRecentGroups(), loadPendingManagers(), loadRecentActions()]);
 });

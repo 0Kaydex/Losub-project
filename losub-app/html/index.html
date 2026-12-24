@@ -1,12 +1,11 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta
-    name="description"
-    content="Split eligible subscription costs with Losub. Join managed or login plans, pay from your NGN wallet, get renewal reminders, and buy Nigerian airtime & data."
-  />
+  <meta name="description"
+    content="Split eligible subscription costs with Losub. Join managed or login plans, pay from your NGN wallet, get renewal reminders, and buy Nigerian airtime & data." />
   <script src="../js/theme.js"></script>
   <title>Losub — Split Subscriptions, Pay Less</title>
 
@@ -14,8 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
 
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/navbar.css" />
@@ -27,10 +25,11 @@
   <link rel="stylesheet" href="../css/faq.css" />
   <link rel="stylesheet" href="../css/footer.css" />
 </head>
+
 <body class="landing-page">
 
   <!-- ============ NAVBAR ============ -->
-  <header class="navbar navbar--hero">
+  <header class="navbar">
     <div class="wrap navbar__inner">
       <a href="/" class="navbar__logo">
         <img src="../images/logo1.png" alt="Losub logo" />
@@ -46,12 +45,14 @@
         </nav>
 
         <div class="navbar__actions">
-          <button type="button" class="theme-toggle navbar__theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch color theme">
+          <button type="button" class="theme-toggle navbar__theme-toggle" data-theme-toggle aria-pressed="false"
+            aria-label="Switch color theme">
             <span aria-hidden="true">◐</span>
           </button>
           <a href="/login" class="navbar__login">Log in</a>
           <a href="/signup" class="navbar__signup">Get started</a>
-          <button type="button" class="navbar__burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+          <button type="button" class="navbar__burger" aria-label="Open menu" aria-expanded="false"
+            aria-controls="mobileMenu">
             <span></span><span></span><span></span>
           </button>
         </div>
@@ -61,7 +62,7 @@
     <nav class="navbar__mobile-menu" id="mobileMenu" aria-label="Mobile navigation">
       <a href="#subscriptions">Plans</a>
       <a href="#how">How it works</a>
-      <a href="#features">Features</a>
+      <a href="#testimonials">Testimonies</a>
       <a href="#faq">FAQ</a>
       <a href="/help">Help</a>
       <a href="/login" class="navbar__login">Log in</a>
@@ -76,24 +77,23 @@
 
     <!-- ============ HERO ============ -->
     <section class="hero">
-      <img
-        src="../images/hero-waves.jpg"
-        alt=""
-        class="hero__bg-img"
-        aria-hidden="true"
-        fetchpriority="high"
-      />
-      <div class="hero__scrim" aria-hidden="true"></div>
+      <div class="hero__grid-bg" aria-hidden="true"></div>
 
-      <div class="wrap hero__content">
+      <div class="wrap hero__layout">
         <div class="hero__copy">
+          <div class="hero__eyebrow">
+            <span class="hero__pulse" aria-hidden="true"></span>
+            <span>Shared Subscriptions · NGN Wallet</span>
+          </div>
+
           <h1 class="hero__title">
             Split the price of your<br />
             <span class="hero__rotator" id="heroRotator">Netflix</span> plan.
           </h1>
 
           <p class="hero__subtitle">
-            Join a shared seat on popular subscriptions, fund one Naira wallet, get renewal reminders, and buy Nigerian airtime &amp; data from one place.
+            Join a shared seat on popular subscriptions, fund one Naira wallet, get renewal reminders, and buy Nigerian
+            airtime &amp; data from one place.
           </p>
 
           <div class="hero__actions">
@@ -103,25 +103,90 @@
               <span aria-hidden="true">→</span>
             </a>
           </div>
+
+          <div class="hero__metrics" aria-label="Key platform facts">
+            <div class="hero__metric">
+              <strong class="hero__metric-val">Up to 70%<sup>*</sup></strong>
+              <span class="hero__metric-label">Lower monthly seat price</span>
+            </div>
+            <div class="hero__metric">
+              <strong class="hero__metric-val">2 workflows</strong>
+              <span class="hero__metric-label">Managed or login plans</span>
+            </div>
+            <div class="hero__metric">
+              <strong class="hero__metric-val">4 networks</strong>
+              <span class="hero__metric-label">MTN, Glo, Airtel &amp; 9mobile</span>
+            </div>
+          </div>
+          <!-- <p class="hero__footnote">*Based on starter Netflix plan rates.</p> -->
         </div>
-      </div>
 
-      <div class="wrap hero__metrics-wrap">
-        <div class="hero__metrics" aria-label="Key platform facts">
-          <div class="hero__metric">
-            <strong class="hero__metric-val">Up to 70%<sup>*</sup></strong>
-            <span class="hero__metric-label">Lower monthly seat price</span>
-            <small class="hero__metric-note">*Based on starter Netflix plan rates.</small>
-          </div>
+        <!-- Shared-platform seat-split preview -->
+        <div class="hero__visual" aria-label="Example shared subscription group">
+          <div class="share-preview" id="heroSharePreview">
+            <div class="share-preview__head">
+              <div class="share-preview__plan">
+                <span class="share-preview__glyph" id="heroCardGlyph" aria-hidden="true">N</span>
+                <div>
+                  <strong id="heroCardName">Netflix</strong>
+                  <span id="heroCardMeta">Login plan · 6 seats</span>
+                </div>
+              </div>
+              <span class="share-preview__status" id="heroCardStatus">1 seat open</span>
+            </div>
 
-          <div class="hero__metric">
-            <strong class="hero__metric-val">2 workflows</strong>
-            <span class="hero__metric-label">Managed or login plans</span>
-          </div>
+            <div class="share-preview__split">
+              <div class="share-preview__price-box">
+                <span>Solo price</span>
+                <s id="heroCardSolo">₦5,000/mo</s>
+              </div>
+              <div class="share-preview__price-box share-preview__price-box--active">
+                <span>Your seat</span>
+                <strong id="heroCardSeat">₦2,000<small>/mo</small></strong>
+              </div>
+            </div>
 
-          <div class="hero__metric">
-            <strong class="hero__metric-val">4 networks</strong>
-            <span class="hero__metric-label">MTN, Glo, Airtel &amp; 9mobile</span>
+            <div class="share-preview__seats">
+              <div class="share-preview__seats-label">
+                <span>Co-subscribers</span>
+                <span id="heroCardFilled">3 of 4 filled</span>
+              </div>
+
+              <ul class="share-preview__list">
+                <li>
+                  <img src="../images/avater 1.jpg" alt="" class="share-preview__avatar" />
+                  <div>
+                    <strong>Chidinma A.</strong>
+                    <span>Seat 1 · Paid</span>
+                  </div>
+                  <span class="share-preview__pill share-preview__pill--paid">Active</span>
+                </li>
+                <li>
+                  <img src="../images/avater 2.jpg" alt="" class="share-preview__avatar" />
+                  <div>
+                    <strong>Emeka O.</strong>
+                    <span>Seat 2 · Paid</span>
+                  </div>
+                  <span class="share-preview__pill share-preview__pill--paid">Active</span>
+                </li>
+                <li>
+                  <img src="../images/avater 3.jpg" alt="" class="share-preview__avatar" />
+                  <div>
+                    <strong>Amara N.</strong>
+                    <span>Seat 3 · Paid</span>
+                  </div>
+                  <span class="share-preview__pill share-preview__pill--paid">Active</span>
+                </li>
+                <li class="share-preview__open-row">
+                  <span class="share-preview__open-icon" aria-hidden="true">+</span>
+                  <div>
+                    <strong>Your seat</strong>
+                    <span id="heroCardOpenNote">Unlock login after wallet payment</span>
+                  </div>
+                  <a href="/signup" class="share-preview__join">Join →</a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -134,7 +199,8 @@
           <div>
             <span class="section-tag">01 / STARTER CATALOG</span>
             <h2>Popular plans ready to share</h2>
-            <p>Each plan is configured as either member-managed or login-based. Compare starter savings below, then check live availability in your account.</p>
+            <p>Each plan is managed either by members or through a single login. Compare our starter discounts below,
+              then check your account to see what's available right now.</p>
           </div>
           <a href="/browse" class="showcase__link">Open catalog →</a>
         </div>
@@ -147,10 +213,10 @@
                 <span class="sub-card__kind">Managed</span>
               </div>
               <h3>Spotify Family</h3>
-              <p class="sub-card__meta">6 seats · Solo ₦1,500/mo</p>
+              <p class="sub-card__meta">6 seats · Solo ₦1,600/mo</p>
               <div class="sub-card__price">
-                <strong>₦800</strong><span>/mo</span>
-                <em class="sub-card__save">Save 47%</em>
+                <strong>₦600</strong><span>/mo</span>
+                <em class="sub-card__save">Save 62%</em>
               </div>
               <a href="/signup" class="sub-card__cta">Join plan →</a>
             </article>
@@ -161,10 +227,10 @@
                 <span class="sub-card__kind">Managed</span>
               </div>
               <h3>YouTube Premium</h3>
-              <p class="sub-card__meta">5 seats · Solo ₦2,000/mo</p>
+              <p class="sub-card__meta">6 seats · Solo ₦1,700/mo</p>
               <div class="sub-card__price">
-                <strong>₦900</strong><span>/mo</span>
-                <em class="sub-card__save">Save 55%</em>
+                <strong>₦800</strong><span>/mo</span>
+                <em class="sub-card__save">Save 48%</em>
               </div>
               <a href="/signup" class="sub-card__cta">Join plan →</a>
             </article>
@@ -175,10 +241,10 @@
                 <span class="sub-card__kind">Login</span>
               </div>
               <h3>CapCut Pro</h3>
-              <p class="sub-card__meta">3 seats · Solo ₦6,000/mo</p>
+              <p class="sub-card__meta">6 seats · Solo ₦15,000/mo</p>
               <div class="sub-card__price">
-                <strong>₦2,700</strong><span>/mo</span>
-                <em class="sub-card__save">Save 55%</em>
+                <strong>₦3,000</strong><span>/mo</span>
+                <em class="sub-card__save">Save 80%</em>
               </div>
               <a href="/signup" class="sub-card__cta">Join plan →</a>
             </article>
@@ -189,10 +255,10 @@
                 <span class="sub-card__kind">Login</span>
               </div>
               <h3>Netflix</h3>
-              <p class="sub-card__meta">4 seats · Solo ₦5,000/mo</p>
+              <p class="sub-card__meta">6 seats · Solo ₦8,500/mo</p>
               <div class="sub-card__price">
-                <strong>₦1,500</strong><span>/mo</span>
-                <em class="sub-card__save">Save 70%</em>
+                <strong>₦2,000</strong><span>/mo</span>
+                <em class="sub-card__save">Save 76%</em>
               </div>
               <a href="/signup" class="sub-card__cta">Join plan →</a>
             </article>
@@ -210,10 +276,14 @@
               </div>
 
               <div class="console-tabs" role="tablist" aria-label="Preview a starter plan">
-                <button type="button" class="console-tab is-active" role="tab" aria-selected="true" data-plan="netflix">Netflix</button>
-                <button type="button" class="console-tab" role="tab" aria-selected="false" data-plan="spotify">Spotify</button>
-                <button type="button" class="console-tab" role="tab" aria-selected="false" data-plan="youtube">YouTube</button>
-                <button type="button" class="console-tab" role="tab" aria-selected="false" data-plan="capcut">CapCut</button>
+                <button type="button" class="console-tab is-active" role="tab" aria-selected="true"
+                  data-plan="netflix">Netflix</button>
+                <button type="button" class="console-tab" role="tab" aria-selected="false"
+                  data-plan="spotify">Spotify</button>
+                <button type="button" class="console-tab" role="tab" aria-selected="false"
+                  data-plan="youtube">YouTube</button>
+                <button type="button" class="console-tab" role="tab" aria-selected="false"
+                  data-plan="capcut">CapCut</button>
               </div>
 
               <div class="console-body">
@@ -228,11 +298,11 @@
                 <div class="console-metrics">
                   <div class="console-metric">
                     <span class="console-label">Solo price</span>
-                    <strong class="console-solo" id="consoleSolo">₦5,000</strong>
+                    <strong class="console-solo" id="consoleSolo">₦2,500</strong>
                   </div>
                   <div class="console-metric console-metric--highlight">
                     <span class="console-label">Your seat</span>
-                    <strong class="console-seat" id="consoleSeat">₦1,500<small>/mo</small></strong>
+                    <strong class="console-seat" id="consoleSeat">₦2,000<small>/mo</small></strong>
                   </div>
                 </div>
 
@@ -258,7 +328,8 @@
                 </a>
               </div>
             </div>
-            <p class="console-note">*Starter example rates from our plan config. Final pricing is shown inside your account.</p>
+            <!-- <p class="console-note">*Starter example rates from our plan config. Final pricing is shown inside your
+              account.</p> -->
           </div>
         </div>
       </div>
@@ -280,7 +351,8 @@
               <span class="how__step-num">01</span>
             </div>
             <h3>Member-managed groups</h3>
-            <p>Join an open seat or start a new group as manager at a reduced rate. Members pay from their wallet; the manager sends the official invite and never collects money directly.</p>
+            <p>Join an open seat or start a new group as manager at a reduced rate. Members pay from their wallet; the
+              manager sends the official invite and never collects money directly.</p>
             <ul class="how__list">
               <li>First person can open a group as manager</li>
               <li>Manager adds or removes members when instructed</li>
@@ -294,7 +366,8 @@
               <span class="how__step-num">02</span>
             </div>
             <h3>Login-based groups</h3>
-            <p>Pay your seat price from your wallet and Losub places you in a group with ready login details—visible only to paid members inside that group page.</p>
+            <p>Pay your seat price from your wallet and Losub places you in a group with ready login details—visible
+              only to paid members inside that group page.</p>
             <ul class="how__list">
               <li>Automatically joins an open group or starts one</li>
               <li>Credentials are gated strictly to paid members</li>
@@ -336,65 +409,41 @@
       </div>
     </section>
 
-    <!-- ============ PLATFORM FEATURES BENTO ============ -->
-    <section class="features" id="features">
+    <!-- ============ TESTIMONIES ============ -->
+    <section class="testimonials" id="testimonials">
       <div class="wrap">
-        <div class="features__header">
-          <span class="section-tag">03 / PLATFORM</span>
-          <h2>Built for clarity, not hype</h2>
-          <p>No inflated badges or fake review counts—here is what Losub actually gives you inside the app.</p>
+        <div class="testimonials__header">
+          <div>
+            <span class="section-tag">03 / TESTIMONIES</span>
+            <h2>What Losub members say</h2>
+            <p>Hear from members splitting subscriptions, managing groups, and buying airtime &amp; data from one NGN
+              wallet.</p>
+          </div>
+
+          <div class="testimonials__controls">
+            <button type="button" class="testimonials__arrow testimonials__arrow--prev" id="testimonyPrev"
+              aria-label="Previous testimony">
+              <svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#chevron-left"></use>
+              </svg>
+            </button>
+            <button type="button" class="testimonials__arrow testimonials__arrow--next" id="testimonyNext"
+              aria-label="Next testimony">
+              <svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#chevron-right"></use>
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div class="bento-grid">
-          <article class="bento-card bento-card--wide">
-            <div class="bento-card__icon">
-              <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#wallet"></use></svg>
+        <div class="testimonials__carousel" id="testimonialsCarousel">
+          <div class="testimonials__stage" id="testimonialsStage" aria-live="polite"></div>
+          <div class="testimonials__footer">
+            <div class="testimonials__dots" id="testimonialsDots" role="tablist" aria-label="Select testimony"></div>
+            <div class="testimonials__timer" aria-hidden="true">
+              <span class="testimonials__timer-bar" id="testimonialsTimerBar"></span>
             </div>
-            <h3>Unified NGN wallet &amp; PDF receipts</h3>
-            <p>Fund your balance once, pay for seats or airtime without re-entering card details, filter transactions by date, and export your history as a PDF statement.</p>
-            <div class="bento-chips">
-              <span>Flutterwave checkout</span>
-              <span>Unique tx references</span>
-              <span>PDF export</span>
-            </div>
-          </article>
-
-          <article class="bento-card">
-            <div class="bento-card__icon">
-              <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#shield"></use></svg>
-            </div>
-            <h3>Access-gated credentials</h3>
-            <p>Group login links and credentials are served only to paid members and group managers—never in public listings or notifications.</p>
-          </article>
-
-          <article class="bento-card">
-            <div class="bento-card__icon">
-              <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#airtime"></use></svg>
-            </div>
-            <h3>Nigerian airtime &amp; data</h3>
-            <p>Top up MTN, Glo, Airtel, and 9mobile straight from your wallet. Funds are reserved first and refunded if a provider call fails.</p>
-          </article>
-
-          <article class="bento-card">
-            <div class="bento-card__icon">
-              <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg>
-            </div>
-            <h3>Reminders &amp; renewals</h3>
-            <p>Upcoming renewal dates and status updates show in your dashboard, notifications, and email alerts before your balance is debited.</p>
-          </article>
-
-          <article class="bento-card bento-card--wide">
-            <div class="bento-card__icon">
-              <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#message"></use></svg>
-            </div>
-            <h3>Group chat &amp; direct support thread</h3>
-            <p>Coordinate invites inside your group chat, and switch to the Losub support thread whenever you need help from an admin—no digging for random social handles.</p>
-            <div class="bento-chips">
-              <span>Group messages</span>
-              <span>Admin support thread</span>
-              <span>Waitlist alerts</span>
-            </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
@@ -405,40 +454,51 @@
         <div class="categories__header">
           <span class="section-tag">04 / CATEGORIES</span>
           <h2 class="categories__title">Browse by category</h2>
-          <p class="categories__sub">The exact categories supported in the Losub catalog—plus wallet-powered telecom top-ups.</p>
+          <p class="categories__sub">The exact categories supported in the Losub catalog—plus wallet-powered telecom
+            top-ups.</p>
         </div>
 
         <div class="categories__grid">
           <a href="/browse" class="category-card">
-            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#video"></use></svg></span>
+            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#video"></use>
+              </svg></span>
             <span class="category-card__label">Movies &amp; Series</span>
             <h3>Netflix, YouTube, Prime Video…</h3>
             <p>Split eligible streaming and video subscriptions across seats.</p>
           </a>
 
           <a href="/browse" class="category-card">
-            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#music"></use></svg></span>
+            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#music"></use>
+              </svg></span>
             <span class="category-card__label">Music</span>
             <h3>Spotify, Apple Music, Tidal…</h3>
             <p>Share multi-seat music plans with your own personal profile.</p>
           </a>
 
           <a href="/browse" class="category-card">
-            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#briefcase"></use></svg></span>
+            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#briefcase"></use>
+              </svg></span>
             <span class="category-card__label">Productivity</span>
             <h3>CapCut Pro, Canva, Microsoft 365…</h3>
             <p>Cut down monthly creative and productivity software bills.</p>
           </a>
 
           <a href="/browse" class="category-card">
-            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#shield"></use></svg></span>
+            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#shield"></use>
+              </svg></span>
             <span class="category-card__label">Security &amp; VPN</span>
             <h3>NordVPN, 1Password, Bitwarden…</h3>
             <p>Share eligible multi-device security and password tools.</p>
           </a>
 
           <a href="/airtime" class="category-card category-card--accent">
-            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#signal"></use></svg></span>
+            <span class="category-card__icon"><svg class="app-icon" aria-hidden="true">
+                <use href="../images/icons/app-icons.svg#signal"></use>
+              </svg></span>
             <span class="category-card__label">Airtime &amp; Data</span>
             <h3>MTN, Glo, Airtel, 9mobile</h3>
             <p>Buy Nigerian airtime and data directly from your NGN wallet.</p>
@@ -459,60 +519,80 @@
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               Why are shared subscriptions more affordable?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>Multi-seat and family plans divide one subscription across multiple members. Instead of paying the solo price alone, each person pays their configured seat share from their Losub wallet.</p>
+              <p>Multi-seat and family plans divide one subscription across multiple members. Instead of paying the solo
+                price alone, each person pays their configured seat share from their Losub wallet.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               What's the difference between managed and login plans?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>On a managed plan, a group manager sends invites and handles member slots while Losub handles all billing. On a login plan, you join and pay from your wallet and the ready login details appear inside your group page.</p>
+              <p>On a managed plan, a group manager sends invites and handles member slots while Losub handles all
+                billing. On a login plan, you join and pay from your wallet and the ready login details appear inside
+                your group page.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               How do wallet payments and security work?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>You fund your NGN wallet through Flutterwave or Paystack. Every wallet debit is verified server-side, logged with a transaction reference, and required before protected group login details are unlocked.</p>
+              <p>You fund your NGN wallet through Flutterwave or Paystack. Every wallet debit is verified server-side,
+                logged with a transaction reference, and required before protected group login details are unlocked.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               Can I leave a group or stop renewing?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>Yes. Members can leave a group before their next billing cycle from their group page, and managers can submit an exit request. Note that completed subscription cycles aren't refunded automatically when leaving or closing a group.</p>
+              <p>Yes. Members can leave a group before their next billing cycle from their group page, and managers can
+                submit an exit request. Note that completed subscription cycles aren't refunded automatically when
+                leaving or closing a group.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               What happens if my access stops working after I pay?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>Open your group's Messages page and use the Losub support thread. Our team reviews the issue and helps restore access, reassign a manager if needed, or issue a wallet refund where eligible.</p>
+              <p>Open your group's Messages page and use the Losub support thread. Our team reviews the issue and helps
+                restore access, reassign a manager if needed, or issue a wallet refund where eligible.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-item__question" aria-expanded="false">
               Is Losub affiliated with Netflix, Spotify, YouTube, or CapCut?
-              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#chevron-down"></use></svg></span>
+              <span class="faq-item__chevron" aria-hidden="true"><svg class="app-icon" aria-hidden="true">
+                  <use href="../images/icons/app-icons.svg#chevron-down"></use>
+                </svg></span>
             </button>
             <div class="faq-item__answer">
-              <p>No. Losub is an independent cost-sharing platform and is not affiliated with, sponsored by, or endorsed by any of the services shown.</p>
+              <p>No. Losub is an independent cost-sharing platform and is not affiliated with, sponsored by, or endorsed
+                by any of the services shown.</p>
             </div>
           </div>
         </div>
@@ -556,7 +636,7 @@
         <ul>
           <li><a href="#subscriptions">Starter plans</a></li>
           <li><a href="#how">How it works</a></li>
-          <li><a href="#features">Platform features</a></li>
+          <li><a href="#testimonials">Testimonies</a></li>
           <li><a href="/browse">Browse catalog</a></li>
           <li><a href="/wallet">Wallet</a></li>
           <li><a href="/airtime">Airtime &amp; data</a></li>
@@ -593,4 +673,5 @@
 
   <script src="../js/main.js"></script>
 </body>
+
 </html>

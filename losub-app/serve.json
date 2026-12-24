@@ -94,10 +94,6 @@
       "destination": "/html/admin-messaging.html"
     },
     {
-      "source": "/admin-verification",
-      "destination": "/html/admin-verification.html"
-    },
-    {
       "source": "/admin-audit",
       "destination": "/html/admin-audit.html"
     },

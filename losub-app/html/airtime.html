@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="../js/theme.js"></script>
-<title>Airtime & Data — Losub</title>
+<title>Airtime &amp; Data — Losub</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+  rel="stylesheet"
 />
 
 <link rel="stylesheet" href="../css/base.css" />
@@ -22,86 +22,161 @@
 
 <div class="app-shell">
 
-    <div id="userSidebar"></div>
+  <div id="userSidebar"></div>
 
-    <div class="app-shell__main">
-      <header class="topbar">
-        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#menu"></use></svg></button>
-        <h1 class="topbar__title">Airtime & data</h1>
-        <!-- <div class="topbar__search"><input type="search" placeholder="Search plans, groups…" /></div> -->
-        <button class="topbar__bell" aria-label="Notifications" onclick="window.location.href='/notifications'">
-          <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg><span class="topbar__bell-dot" id="bellDot" hidden></span>
-        </button>
-      </header>
+  <div class="app-shell__main">
+    <header class="topbar">
+      <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu">
+        <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#menu"></use></svg>
+      </button>
+      <h1 class="topbar__title">Airtime &amp; data</h1>
+      <button class="topbar__bell" aria-label="Notifications" onclick="window.location.href='/notifications'">
+        <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#bell"></use></svg>
+        <span class="topbar__bell-dot" id="bellDot" hidden></span>
+      </button>
+    </header>
 
-      <main class="page-content">
-        <section class="page__header">
-          <p class="airtime-tag">New</p>
-          <h2>Buy airtime and data</h2>
-          <p>Top up any Nigerian network, straight from your Losub balance.</p>
+    <main class="page-content">
+      <div class="airtime-wrap">
+
+        <section class="page__header airtime-header">
+          <div>
+            <span class="airtime-tag">Instant top-up</span>
+            <h2>Buy airtime &amp; data</h2>
+            <p>Top up any Nigerian network straight from your Losub NGN wallet.</p>
+          </div>
+          <div class="airtime-balance-pill" id="walletBalancePill" hidden>
+            <span class="airtime-balance-pill__label">Wallet</span>
+            <strong class="airtime-balance-pill__val" id="walletBalanceVal">₦0</strong>
+          </div>
         </section>
 
-        <div class="airtime-layout">
-          <section class="panel airtime-form">
+        <section class="panel airtime-card">
 
-            <div class="airtime-type-toggle">
-              <button type="button" class="airtime-type-toggle__btn is-active" data-type="airtime">Airtime</button>
-              <button type="button" class="airtime-type-toggle__btn" data-type="data">Data</button>
+          <!-- Segmented Airtime / Data toggle -->
+          <div class="airtime-type-toggle" role="tablist" aria-label="Purchase type">
+            <button type="button" class="airtime-type-toggle__btn is-active" role="tab" aria-selected="true" data-type="airtime">Airtime</button>
+            <button type="button" class="airtime-type-toggle__btn" role="tab" aria-selected="false" data-type="data">Data</button>
+          </div>
+
+          <!-- Recent 4 numbers -->
+          <div class="recent-numbers" id="recentNumbersSection" hidden>
+            <div class="recent-numbers__head">
+              <span>Recent numbers</span>
+              <button type="button" class="recent-numbers__clear" id="clearRecentsBtn">Clear</button>
             </div>
+            <div class="recent-numbers__grid" id="recentNumbersGrid"></div>
+          </div>
 
+          <!-- Network selector -->
+          <div class="airtime-field">
+            <span class="airtime-field__label">Select network</span>
+            <div class="network-grid" id="networkGrid">
+              <button type="button" class="network-chip is-active" data-network="mtn" style="--chip-color:#FFC800;">
+                <span class="network-chip__dot" aria-hidden="true"></span>
+                <span>MTN</span>
+              </button>
+              <button type="button" class="network-chip" data-network="glo" style="--chip-color:#3DAE2B;">
+                <span class="network-chip__dot" aria-hidden="true"></span>
+                <span>Glo</span>
+              </button>
+              <button type="button" class="network-chip" data-network="airtel" style="--chip-color:#E30513;">
+                <span class="network-chip__dot" aria-hidden="true"></span>
+                <span>Airtel</span>
+              </button>
+              <button type="button" class="network-chip" data-network="9mobile" style="--chip-color:#00A651;">
+                <span class="network-chip__dot" aria-hidden="true"></span>
+                <span>9mobile</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Phone number -->
+          <label class="airtime-field">
+            <span class="airtime-field__label">Phone number</span>
+            <div class="phone-input-wrap">
+              <input type="tel" id="phoneNumber" inputmode="numeric" maxlength="11" placeholder="0801 234 5678" autocomplete="tel" />
+              <span class="phone-input-badge" id="phoneNetworkBadge">MTN</span>
+            </div>
+          </label>
+
+          <!-- AIRTIME AMOUNT -->
+          <div id="airtimeSection">
             <label class="airtime-field">
-              <span>Network</span>
-              <div class="network-grid" id="networkGrid">
-                <button type="button" class="network-chip is-active" data-network="mtn" style="--chip-color:#FFC800;">MTN</button>
-                <button type="button" class="network-chip" data-network="glo" style="--chip-color:#3DAE2B;">Glo</button>
-                <button type="button" class="network-chip" data-network="airtel" style="--chip-color:#E30513;">Airtel</button>
-                <button type="button" class="network-chip" data-network="9mobile" style="--chip-color:#00A651;">9mobile</button>
+              <span class="airtime-field__label">Amount</span>
+              <div class="amount-input-wrap">
+                <span class="amount-input-prefix" aria-hidden="true">₦</span>
+                <input type="number" id="airtimeAmount" inputmode="numeric" placeholder="0" min="50" />
               </div>
             </label>
+            <div class="amount-quick-grid">
+              <button type="button" class="amount-chip" data-amount="100">₦100</button>
+              <button type="button" class="amount-chip" data-amount="200">₦200</button>
+              <button type="button" class="amount-chip" data-amount="500">₦500</button>
+              <button type="button" class="amount-chip" data-amount="1000">₦1,000</button>
+              <button type="button" class="amount-chip" data-amount="2000">₦2,000</button>
+              <button type="button" class="amount-chip" data-amount="5000">₦5,000</button>
+            </div>
+          </div>
 
-            <label class="airtime-field">
-              <span>Phone number</span>
-              <input type="tel" id="phoneNumber" placeholder="080X XXX XXXX" />
-            </label>
-
-            <!-- AIRTIME AMOUNT -->
-            <div id="airtimeSection">
-              <label class="airtime-field">
-                <span>Amount</span>
-                <input type="number" id="airtimeAmount" placeholder="Enter amount" min="50" />
-              </label>
-              <div class="amount-quick-grid">
-                <button type="button" class="amount-chip" data-amount="100">₦100</button>
-                <button type="button" class="amount-chip" data-amount="200">₦200</button>
-                <button type="button" class="amount-chip" data-amount="500">₦500</button>
-                <button type="button" class="amount-chip" data-amount="1000">₦1,000</button>
-                <button type="button" class="amount-chip" data-amount="2000">₦2,000</button>
-                <button type="button" class="amount-chip" data-amount="5000">₦5,000</button>
+          <!-- DATA PLAN LIST (grouped by Daily / Weekly / Monthly) -->
+          <div id="dataSection" hidden>
+            <div class="data-section__head">
+              <span class="airtime-field__label">Choose a data plan</span>
+              <div class="data-duration-tabs" id="dataDurationTabs" role="tablist" aria-label="Filter data plans by duration">
+                <button type="button" class="duration-tab is-active" role="tab" aria-selected="true" data-duration="all">All</button>
+                <button type="button" class="duration-tab" role="tab" aria-selected="false" data-duration="daily">Daily</button>
+                <button type="button" class="duration-tab" role="tab" aria-selected="false" data-duration="weekly">Weekly</button>
+                <button type="button" class="duration-tab" role="tab" aria-selected="false" data-duration="monthly">Monthly</button>
               </div>
             </div>
+            <div class="data-plan-list" id="dataPlanList"></div>
+          </div>
 
-            <!-- DATA PLAN LIST -->
-            <div id="dataSection" hidden>
-              <label class="airtime-field"><span>Choose a data plan</span></label>
-              <div class="data-plan-list" id="dataPlanList"></div>
-            </div>
+          <div class="airtime-message" id="airtimeMessage" hidden></div>
 
-            <div class="airtime-message" id="airtimeMessage" hidden></div>
+          <button type="button" class="airtime-submit" id="reviewBtn">Continue</button>
+        </section>
 
-            <button type="button" class="auth-submit" id="buyBtn">Buy now</button>
-          </section>
+      </div>
+    </main>
+  </div>
+</div>
 
-          <aside class="airtime-summary panel">
-            <h3>Order summary</h3>
-            <div class="summary-row"><span>Network</span><span id="summaryNetwork">MTN</span></div>
-            <div class="summary-row"><span>Type</span><span id="summaryType">Airtime</span></div>
-            <div class="summary-row"><span>Phone</span><span id="summaryPhone">—</span></div>
-            <div class="summary-row summary-row--total"><span>Total</span><span id="summaryTotal">₦0</span></div>
-          </aside>
-        </div>
-      </main>
+<!-- ============ ORDER CONFIRMATION POPUP MODAL ============ -->
+<div class="modal-overlay" id="confirmModalOverlay" hidden>
+  <div class="modal airtime-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <button type="button" class="modal__close" id="confirmModalClose" aria-label="Close">&times;</button>
+
+    <span class="confirm-badge" id="confirmTypeBadge">Airtime top-up</span>
+    <h2 id="confirmModalTitle">Confirm purchase</h2>
+    <p class="modal__sub">Review your order details before paying from your wallet.</p>
+
+    <div class="confirm-summary-card">
+      <div class="confirm-row">
+        <span>Network</span>
+        <strong id="confirmNetwork">MTN</strong>
+      </div>
+      <div class="confirm-row">
+        <span>Phone number</span>
+        <strong class="confirm-mono" id="confirmPhone">—</strong>
+      </div>
+      <div class="confirm-row" id="confirmPlanRow" hidden>
+        <span>Data plan</span>
+        <strong id="confirmPlanName">—</strong>
+      </div>
+      <div class="confirm-row confirm-row--total">
+        <span>Total to pay</span>
+        <strong id="confirmTotal">₦0</strong>
+      </div>
+    </div>
+
+    <div class="confirm-actions">
+      <button type="button" class="airtime-submit" id="confirmBuyBtn">Buy now</button>
+      <button type="button" class="confirm-cancel-btn" id="cancelConfirmBtn">Cancel</button>
     </div>
   </div>
+</div>
 
 <script src="../js/app-shell.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

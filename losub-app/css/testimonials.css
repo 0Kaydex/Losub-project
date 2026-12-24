@@ -1,25 +1,27 @@
 /* ===========================================================
-   Platform Features Bento Grid & Final CTA Band
-   (Replaces the legacy fake Trustpilot / testimonials section)
+   Testimonies Carousel (7-second auto-switch) & Final CTA Band
    =========================================================== */
 
-.features {
+.testimonials {
   padding: 84px 0;
   background: var(--land-surface);
   border-top: 1px solid var(--land-border);
   border-bottom: 1px solid var(--land-border);
 }
 
-:root[data-theme="dark"] .features {
+:root[data-theme="dark"] .testimonials {
   background: #080a0f;
 }
 
-.features__header {
-  max-width: 600px;
-  margin-bottom: 42px;
+.testimonials__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 36px;
 }
 
-.features__header h2 {
+.testimonials__header h2 {
   margin-top: 14px;
   font-size: clamp(28px, 3.6vw, 40px);
   font-weight: 700;
@@ -27,90 +29,196 @@
   color: var(--land-ink);
 }
 
-.features__header p {
+.testimonials__header p {
   margin-top: 12px;
+  max-width: 540px;
   font-size: 16px;
   line-height: 1.65;
   color: var(--land-muted);
 }
 
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+.testimonials__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.bento-card {
-  padding: 28px;
-  border-radius: 20px;
+.testimonials__arrow {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--land-border-strong);
+  background: var(--land-bg);
+  color: var(--land-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.testimonials__arrow:hover {
+  border-color: #1682fe;
+  background: #1682fe;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.testimonials__carousel {
   background: var(--land-bg);
   border: 1px solid var(--land-border);
+  border-radius: 24px;
+  padding: 36px;
+  box-shadow: var(--shadow-card);
+}
+
+:root[data-theme="dark"] .testimonials__carousel {
+  background: #0d1017;
+}
+
+.testimonials__stage {
+  min-height: 170px;
+  display: flex;
+  align-items: center;
+}
+
+.testimony-card {
+  width: 100%;
+  margin: 0;
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  animation: testimony-fade 0.35s ease;
+}
+
+@keyframes testimony-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.testimony-card__quote {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.5vw, 27px);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  color: var(--land-ink);
+  max-width: 880px;
+}
+
+.testimony-card__author {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.testimony-card__person {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
-:root[data-theme="dark"] .bento-card {
-  background: #10131b;
-}
-
-.bento-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(22, 130, 254, 0.48);
-}
-
-.bento-card--wide {
-  grid-column: span 2;
-}
-
-.bento-card__icon {
+.testimony-card__avatar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
+  background: rgba(22, 130, 254, 0.14);
+  border: 1px solid rgba(22, 130, 254, 0.3);
+  color: #1682fe;
   display: grid;
   place-items: center;
-  color: #1682fe;
-  background: rgba(22, 130, 254, 0.1);
-  border: 1px solid rgba(22, 130, 254, 0.24);
-}
-
-:root[data-theme="dark"] .bento-card__icon {
-  color: #60a9ff;
-  background: rgba(22, 130, 254, 0.14);
-  border-color: rgba(96, 169, 255, 0.28);
-}
-
-.bento-card h3 {
-  margin-top: 6px;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.015em;
+}
+
+:root[data-theme="dark"] .testimony-card__avatar {
+  color: #60a9ff;
+}
+
+.testimony-card__name {
+  font-size: 15px;
+  font-weight: 700;
   color: var(--land-ink);
 }
 
-.bento-card p {
-  font-size: 14.5px;
-  line-height: 1.6;
+.testimony-card__role {
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--land-muted);
 }
 
-.bento-chips {
-  margin-top: auto;
-  padding-top: 10px;
+.testimony-card__tag {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1682fe;
+  background: rgba(22, 130, 254, 0.1);
+  border: 1px solid rgba(22, 130, 254, 0.24);
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+}
+
+:root[data-theme="dark"] .testimony-card__tag {
+  color: #60a9ff;
+}
+
+.testimonials__footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--land-border);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.testimonials__dots {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.bento-chips span {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--land-ink);
-  background: var(--land-surface);
-  border: 1px solid var(--land-border);
-  padding: 5px 10px;
-  border-radius: var(--r-pill);
+.testimonials__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: var(--land-border-strong);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.testimonials__dot.is-active {
+  width: 26px;
+  background: #1682fe;
+}
+
+.testimonials__timer {
+  flex: 1;
+  max-width: 180px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--land-border);
+  overflow: hidden;
+}
+
+.testimonials__timer-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #1682fe;
+}
+
+.testimonials__timer-bar.is-running {
+  animation: testimony-progress 7s linear forwards;
+}
+
+@keyframes testimony-progress {
+  from { width: 0%; }
+  to { width: 100%; }
 }
 
 /* ---------- Final CTA Band ---------- */
@@ -125,18 +233,23 @@
   border-radius: 26px;
   padding: 64px 40px;
   text-align: center;
-  background: #050608;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f8fafc;
+  background: var(--land-surface);
+  border: 1px solid var(--land-border-strong);
+  color: var(--land-ink);
+  box-shadow: var(--shadow-card);
 }
 
 .cta-band__glow {
   position: absolute;
   inset: -40% 10% auto;
   height: 360px;
-  background: radial-gradient(circle, rgba(22, 130, 254, 0.36), rgba(96, 169, 255, 0.14) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(22, 130, 254, 0.16), rgba(96, 169, 255, 0.06) 45%, transparent 72%);
   filter: blur(65px);
   pointer-events: none;
+}
+
+:root[data-theme="dark"] .cta-band__glow {
+  background: radial-gradient(circle, rgba(22, 130, 254, 0.34), rgba(96, 169, 255, 0.12) 45%, transparent 72%);
 }
 
 .cta-band__card > *:not(.cta-band__glow) {
@@ -149,7 +262,7 @@
   font-size: clamp(28px, 4vw, 44px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: var(--land-ink);
 }
 
 .cta-band__card p {
@@ -157,7 +270,7 @@
   max-width: 500px;
   font-size: 16px;
   line-height: 1.65;
-  color: #cbd5e1;
+  color: var(--land-muted);
 }
 
 .cta-band__actions {
@@ -189,24 +302,22 @@
   border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 600;
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: background 0.16s ease, transform 0.16s ease;
+  color: var(--land-ink);
+  background: var(--land-bg);
+  border: 1px solid var(--land-border-strong);
+  transition: border-color 0.16s ease, transform 0.16s ease;
 }
 
 .cta-band__secondary:hover {
-  background: rgba(255, 255, 255, 0.14);
+  border-color: #1682fe;
   transform: translateY(-2px);
 }
 
-@media (max-width: 900px) {
-  .bento-grid { grid-template-columns: 1fr 1fr; }
-  .bento-card--wide { grid-column: span 2; }
+@media (max-width: 720px) {
+  .testimonials__header { flex-direction: column; align-items: flex-start; }
+  .testimonials__carousel { padding: 24px 20px; }
 }
 
 @media (max-width: 600px) {
-  .bento-grid { grid-template-columns: 1fr; }
-  .bento-card--wide { grid-column: span 1; }
   .cta-band__card { padding: 48px 24px; }
 }

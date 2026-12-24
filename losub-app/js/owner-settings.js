@@ -46,17 +46,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     manager_charge_percent: "Manager charge (percent)",
     billing_cycle_days: "Billing cycle (days)",
     message_ttl_hours: "Message lifetime (hours)",
-    require_manager_verification: "Require manager verification",
   };
 
   function renderSettings(settings) {
-    ownerSettingsList.innerHTML = settings.map(setting => `
+    const visibleSettings = settings.filter(setting => setting.key !== "require_manager_verification");
+    ownerSettingsList.innerHTML = visibleSettings.map(setting => `
       <form class="owner-setting-row" data-key="${setting.key}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <label class="auth-field" style="flex:1;min-width:220px;">
           <span>${settingLabels[setting.key] || setting.key}</span>
-          ${setting.key === "require_manager_verification"
-            ? `<select name="value"><option value="0" ${setting.value === 0 ? "selected" : ""}>Off</option><option value="1" ${setting.value === 1 ? "selected" : ""}>On</option></select>`
-            : `<input name="value" type="number" min="0" step="1" value="${setting.value}" required />`}
+          <input name="value" type="number" min="0" step="1" value="${setting.value}" required />
         </label>
         <span class="owner-plan-hint">${setting.description}</span>
         <button type="submit" class="admin-action-btn">Save</button>
