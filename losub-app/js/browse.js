@@ -26,7 +26,8 @@
 
   // A catalog plan with no open (joinable) group becomes a "become manager" card.
   function getDisplayItems() {
-    const items = openGroups.map(g => ({
+    const managedOpenGroups = openGroups.filter(g => g.kind !== "login");
+    const items = managedOpenGroups.map(g => ({
       kind: "join",
       planKind: g.kind || "managed",
       planId: g.planId,
@@ -40,7 +41,7 @@
       seatsTotal: g.seatsTotal,
     }));
 
-    const openPlanIds = new Set(openGroups.map(g => g.planId));
+    const openPlanIds = new Set(managedOpenGroups.map(g => g.planId));
     catalogPlans.forEach(p => {
       if (p.kind === "login") {
         items.push({
