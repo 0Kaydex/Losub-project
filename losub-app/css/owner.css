@@ -100,6 +100,39 @@
   font-weight: 400;
   color: var(--ink-soft);
 }
+.owner-plan-form select,
+.owner-plan-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.owner-plan-form textarea {
+  min-height: 92px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+.owner-plan-form select:focus,
+.owner-plan-form textarea:focus {
+  outline: 2px solid var(--chip-blue);
+  outline-offset: 1px;
+}
+.owner-plan-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.owner-plan-checkbox input {
+  margin-top: 2px;
+}
 
 @media (max-width: 640px) {
   .owner-page-badge { display: none; }

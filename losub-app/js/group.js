@@ -58,20 +58,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     statusEl.textContent = statusLabel[g.paymentStatus] || g.paymentStatus || "—";
     statusEl.classList.add(`status-pill--${g.paymentStatus || "paid"}`);
 
-    document.getElementById("nextPaymentDate").textContent = g.nextPaymentDate || "—";
+    document.getElementById("nextPaymentDate").textContent = LosubDate.formatDate(g.nextPaymentDate);
     document.getElementById("yourPrice").textContent = fmt(g.yourPrice);
 
     document.getElementById("soloPrice").textContent = fmt(g.soloPrice);
     document.getElementById("miniYourPrice").textContent = fmt(g.yourPrice);
     document.getElementById("miniSaved").textContent = fmt(g.soloPrice - g.yourPrice);
 
-    document.getElementById("managerName").textContent = g.manager;
-    document.getElementById("managerInitial").textContent = g.manager.charAt(0);
+    const isUnmanaged = g.kind === "login";
+    if (isUnmanaged) {
+      document.getElementById("managerSectionTitle").textContent = "Managed by Losub";
+      document.getElementById("managerName").textContent = "Managed by Losub";
+      document.getElementById("managerInitial").textContent = "L";
+      document.getElementById("managerMeta").textContent = "No account manager";
+      document.getElementById("managerNote").textContent =
+        "This is an unmanaged plan — Losub holds the shared account login and every member pays the full seat price.";
+    } else {
+      document.getElementById("managerName").textContent = g.manager;
+      document.getElementById("managerInitial").textContent = g.manager.charAt(0);
+    }
     document.getElementById("messageGroupLink").href = `/messages?group=${groupId}`;
 
     if (g.accessLink) {
       document.getElementById("accessPanel").hidden = false;
-      document.getElementById("accessLinkOut").href = g.accessLink;
+      const linkOut = document.getElementById("accessLinkOut");
+      const detailsText = document.getElementById("accessDetailsText");
+      const copyBtn = document.getElementById("copyAccessDetailsBtn");
+      const isHttpUrl = /^https?:\/\/\S+$/i.test(g.accessLink.trim());
+
+      if (isUnmanaged) {
+        document.getElementById("accessPanelTitle").textContent = "Login details";
+        document.getElementById("accessPanelNote").textContent =
+          "Keep these shared account login details private. They are only visible while your payment is up to date.";
+        detailsText.textContent = g.accessLink;
+        detailsText.hidden = false;
+        copyBtn.hidden = false;
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(g.accessLink);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = "Copy login details"; }, 1800);
+          } catch {
+            alert("Select the text above and copy it.");
+          }
+        });
+        if (isHttpUrl) {
+          linkOut.href = g.accessLink.trim();
+          linkOut.hidden = false;
+        } else {
+          linkOut.hidden = true;
+        }
+      } else {
+        linkOut.href = g.accessLink;
+        linkOut.hidden = false;
+      }
     }
 
     loadGroupNotifications();

@@ -14,8 +14,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let currentType = "all";
 
   function formatTime(isoString) {
-    const d = new Date(isoString);
-    return d.toLocaleString("en-NG", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    return LosubDate.formatDateTime(isoString);
   }
 
   function render() {

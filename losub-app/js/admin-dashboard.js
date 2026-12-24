@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? entries.slice(0, 5).map(entry => `
             <li class="admin-list__item">
               <span class="admin-list__name">${escapeHtml(entry.action)}</span>
-              <span class="admin-list__meta">${escapeHtml(entry.actor)} · ${new Date(entry.date).toLocaleString("en-NG")}</span>
+              <span class="admin-list__meta">${escapeHtml(entry.actor)} · ${LosubDate.formatDateTime(entry.date)}</span>
             </li>
           `).join("")
         : `<li class="admin-list__meta">No admin actions yet.</li>`;

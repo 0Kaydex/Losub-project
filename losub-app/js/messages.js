@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
-    return d.toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
+    return LosubDate.formatDateTime(isoString);
   }
 
   function fallbackLogo(name) {
@@ -60,9 +60,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           <img src="${g.logo || fallbackLogo(g.plan)}" alt="" class="msg-group-card__icon" style="background:${(g.color || '#111827')}1A;" />
           <div class="msg-group-card__body">
             <div class="msg-group-card__name">${g.plan}</div>
-            <div class="msg-group-card__role">${g.role === "manager" ? "You manage this group" : `Managed by ${g.manager}`}</div>
+            <div class="msg-group-card__role">${g.kind === "login" ? "Managed by Losub" : (g.role === "manager" ? "You manage this group" : `Managed by ${g.manager}`)}</div>
           </div>
-          <span class="msg-group-card__badge">${g.role === "manager" ? "Manager" : "Member"}</span>
+          <span class="msg-group-card__badge">${g.kind === "login" ? "Member" : (g.role === "manager" ? "Manager" : "Member")}</span>
         </button>
       `).join("");
 

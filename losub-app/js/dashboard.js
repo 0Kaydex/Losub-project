@@ -36,13 +36,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const roleLabel = { member: "Member", manager: "Manager" };
   const statusLabel = { paid: "Paid", pending: "Pending", defaulted: "Defaulted" };
   const fmt = n => `₦${n.toLocaleString()}`;
-  const paymentDateFormatter = new Intl.DateTimeFormat("en-NG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Africa/Lagos",
-  });
-
   let groups = [];
   let walletBalance = 0;
 
@@ -57,7 +50,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       .filter(g => g.nextPaymentDate && Number.isFinite(Date.parse(g.nextPaymentDate)))
       .sort((a, b) => Date.parse(a.nextPaymentDate) - Date.parse(b.nextPaymentDate))[0];
     document.getElementById("statNextPayment").textContent = upcoming
-      ? paymentDateFormatter.format(new Date(upcoming.nextPaymentDate))
+      ? LosubDate.formatDate(upcoming.nextPaymentDate)
       : "—";
 
     const unreadCount = notifications.filter(n => !n.read).length;
@@ -86,7 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               <img src="${logoFor(g)}" alt="${g.plan}" class="group-card__logo" style="background:${(g.color || '#111827')}1A;" />
               <h3>${g.plan}</h3>
             </div>
-            <span class="group-card__role group-card__role--${g.role}">${roleLabel[g.role] || g.role}</span>
+            <span class="group-card__role group-card__role--${g.role}">${g.kind === "login" ? "Managed by Losub" : (roleLabel[g.role] || g.role)}</span>
           </div>
 
           <div>
@@ -101,6 +94,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="group-card__meta">
             <span>Your payment</span>
             <span class="status-pill status-pill--${g.paymentStatus}">${statusLabel[g.paymentStatus] || "—"}</span>
+          </div>
+
+          <div class="group-card__date">
+            <span>Next subscription date</span>
+            <strong>${LosubDate.formatDate(g.nextPaymentDate)}</strong>
           </div>
 
           <a href="${g.role === 'manager' ? '/manage-group' : '/groups'}?id=${g.id}" class="group-card__cta">

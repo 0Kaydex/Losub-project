@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     body.innerHTML = visible.map(u => {
       const status = u.suspended ? "suspended" : "active";
-      const joined = new Date(u.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+      const joined = LosubDate.formatDate(u.created_at);
       const canSuspend = u.role !== "owner";
 
       return `

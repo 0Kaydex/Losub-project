@@ -102,7 +102,8 @@
   background: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
-  padding: 16px 18px;
+  min-height: 108px;
+  padding: 22px 24px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -111,8 +112,8 @@
 }
 
 .stat-card__icon {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: 10px;
   display: flex;
@@ -126,8 +127,8 @@
 .stat-card__icon--sand { background: var(--pastel-sand); }
 .stat-card__icon--pink { background: var(--pastel-pink); }
 
-.stat-card__label { display: block; font-size: 11px; color: var(--ink-soft); }
-.stat-card__value { display: block; font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.stat-card__label { display: block; font-size: 12px; color: var(--ink-soft); }
+.stat-card__value { display: block; font-size: 21px; font-weight: 700; color: var(--ink); margin-top: 4px; }
 
 .quick-actions {
   display: grid;
@@ -204,7 +205,8 @@
   background: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
-  padding: 18px;
+  min-height: 280px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -227,6 +229,24 @@
 .group-card__progress-fill { height: 100%; background: var(--chip-blue); border-radius: 999px; }
 
 .group-card__meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+
+.group-card__date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.group-card__date strong {
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
 
 .group-card__cta {
   text-align: center; padding: 9px; border-radius: var(--r-pill);

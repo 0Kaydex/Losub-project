@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="verification-card__name">${escapeHtml(item.fullname)}</div>
             <div class="verification-card__plan">${escapeHtml(item.email)}</div>
           </div>
-          <span class="admin-list__meta">${new Date(item.submittedAt).toLocaleString("en-NG")}</span>
+          <span class="admin-list__meta">${LosubDate.formatDateTime(item.submittedAt)}</span>
         </div>
         <a class="verification-card__proof" href="${escapeHtml(item.documentUrl)}" target="_blank" rel="noopener">View submitted ID</a>
         <div class="verification-card__actions">
