@@ -302,7 +302,7 @@ await test("unmanaged plan joins place members, create separate groups, and keep
   assert.equal(await balance("chi"), 0);
   assert.equal(Number((await root(`select count(*)::int as n from group_members gm join groups g on g.id = gm.group_id where g.plan_id = $1`, [lowPlan]))[0].n), 0);
 
-  await fails(rpc("olu", "join_plan", id), /You already have a seat on this plan/);
+  await fails(rpc("olu", "join_plan", id), /You are already a member of this plan/);
   await fails(rpc("bola", "admin_set_group_details", g1, "x", "x"), /Admin access required/);
   await fails(rpc("bola", "admin_create_group", id, null, null), /Admin access required/);
 

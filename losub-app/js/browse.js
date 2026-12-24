@@ -7,6 +7,7 @@
   let activeCategory = "all";
   let catalogPlans = [];
   let openGroups = [];
+  let myGroups = [];
   let activePlan = null;   // plan selected in the "become manager" modal
   let activeUnmanagedPlan = null;
   let walletBalance = 0;
@@ -230,6 +231,14 @@
 
   // ---------- Unmanaged plan join confirmation ----------
   function openUnmanagedJoinModal(plan) {
+    const alreadyMember = myGroups.some(g =>
+      g.kind === "login" && String(g.planId) === String(plan.id)
+    );
+    if (alreadyMember) {
+      alert("You are already a member of this plan.");
+      return;
+    }
+
     activeUnmanagedPlan = plan;
     const price = plan.price_per_seat ?? Math.round(plan.solo_price / 4);
     document.getElementById("unmanagedJoinPlanName").textContent = plan.name;
@@ -333,20 +342,23 @@
   // ---------- Load real data ----------
   async function loadData() {
     try {
-      const [plansData, groupsData, walletData] = await Promise.all([
+      const [plansData, groupsData, walletData, myGroupsData] = await Promise.all([
         Losub.rpc("list_plans"),
         Losub.rpc("browse_groups"),
         Losub.rpc("wallet_summary"),
+        Losub.rpc("get_my_groups"),
       ]);
 
       catalogPlans = plansData.plans || [];
       openGroups = groupsData.groups || [];
       walletBalance = walletData.balance || 0;
+      myGroups = myGroupsData.groups || [];
     } catch (error) {
       Losub.showError(error);
       catalogPlans = [];
       openGroups = [];
       walletBalance = 0;
+      myGroups = [];
     }
     renderAll();
   }

@@ -28,7 +28,7 @@ begin
       join public.groups g on g.id = gm.group_id
      where gm.user_id = v_uid and g.plan_id = p.id and g.status = 'active'
   ) then
-    raise exception 'You already have a seat on this plan.';
+    raise exception 'You are already a member of this plan.';
   end if;
 
   select g.id, (g.access_link is not null)
