@@ -12,10 +12,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const profileEmail = document.getElementById("profileEmail");
   const newPasswordInput = document.getElementById("newPassword");
   const passwordHint = document.getElementById("passwordHint");
-  const verificationStatus = document.getElementById("verificationStatus");
-  const verificationForm = document.getElementById("verificationForm");
-  const verificationFile = document.getElementById("verificationFile");
-  const verificationMessage = document.getElementById("verificationMessage");
 
   function initials(name) {
     return name.split(" ").filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("");
@@ -54,60 +50,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       Losub.showError(error);
       roleSummary.innerHTML = `<span class="role-chip">${user.role || "member"}</span>`;
     }
-
-    async function loadVerification() {
-      try {
-        const status = await Losub.rpc("my_verification");
-        const labels = {
-          none: "No document submitted.",
-          pending: "Your document is waiting for review.",
-          approved: "Your identity is verified.",
-          rejected: `Your submission was not approved.${status.note ? ` ${status.note}` : ""}`,
-        };
-        verificationStatus.textContent = labels[status.status] || "Verification status unavailable.";
-        verificationForm.hidden = status.status === "pending" || status.status === "approved";
-      } catch (error) {
-        verificationStatus.textContent = "Couldn't load your verification status.";
-        Losub.showError(error);
-      }
-    }
-
-    verificationForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      const file = verificationFile.files[0];
-      if (!file) return;
-      if (!["application/pdf", "image/png", "image/jpeg"].includes(file.type) || file.size > 10 * 1024 * 1024) {
-        verificationMessage.textContent = "Choose a PDF, PNG, or JPEG file no larger than 10 MB.";
-        verificationMessage.className = "auth-message auth-message--error";
-        verificationMessage.hidden = false;
-        return;
-      }
-
-      const submit = verificationForm.querySelector('[type="submit"]');
-      submit.disabled = true;
-      try {
-        const safeName = file.name.replace(/[^\w.-]/g, "_");
-        const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
-        const { error } = await Losub.client.storage.from("verification-docs").upload(path, file, {
-          contentType: file.type,
-          upsert: false,
-        });
-        if (error) throw error;
-        const result = await Losub.rpc("submit_verification", { p_doc_path: path });
-        verificationMessage.textContent = result.message;
-        verificationMessage.className = "auth-message auth-message--success";
-        verificationMessage.hidden = false;
-        verificationForm.reset();
-        await loadVerification();
-      } catch (error) {
-        verificationMessage.textContent = error.message || "Couldn't submit your document.";
-        verificationMessage.className = "auth-message auth-message--error";
-        verificationMessage.hidden = false;
-      } finally {
-        submit.disabled = false;
-      }
-    });
-    await loadVerification();
   }
 
   function checkDirty() {

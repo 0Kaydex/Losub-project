@@ -7,7 +7,16 @@
   let activeCategory = "all";
   let catalogPlans = [];
   let openGroups = [];
+  let myGroups = [];
   let activePlan = null;   // plan selected in the "become manager" modal
+  let activeUnmanagedPlan = null;
+  let walletBalance = 0;
+
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value ?? "");
+    return div.innerHTML;
+  }
 
   const categoryKeywords = {
     video: ["netflix", "disney", "prime", "showmax", "hulu", "max", "crunchyroll", "youtube"],
@@ -18,8 +27,10 @@
 
   // A catalog plan with no open (joinable) group becomes a "become manager" card.
   function getDisplayItems() {
-    const items = openGroups.map(g => ({
+    const managedOpenGroups = openGroups.filter(g => g.kind !== "login");
+    const items = managedOpenGroups.map(g => ({
       kind: "join",
+      planKind: g.kind || "managed",
       planId: g.planId,
       groupId: g.id,
       name: g.plan,
@@ -31,12 +42,12 @@
       seatsTotal: g.seatsTotal,
     }));
 
-    const openPlanIds = new Set(openGroups.map(g => g.planId));
-    catalogPlans
-      .filter(p => !openPlanIds.has(p.id))
-      .forEach(p => {
+    const openPlanIds = new Set(managedOpenGroups.map(g => g.planId));
+    catalogPlans.forEach(p => {
+      if (p.kind === "login") {
         items.push({
-          kind: "manager",
+          kind: "unmanaged",
+          planKind: p.kind || "managed",
           planId: p.id,
           name: p.name,
           logo: p.logo,
@@ -45,7 +56,19 @@
           // Fallback estimate only for the rare plan with no seat price configured yet.
           pricePerSeat: p.price_per_seat ?? Math.round(p.solo_price / 4),
         });
-      });
+      } else if (!openPlanIds.has(p.id)) {
+        items.push({
+          kind: "manager",
+          planKind: p.kind || "managed",
+          planId: p.id,
+          name: p.name,
+          logo: p.logo,
+          color: p.color,
+          soloPrice: p.solo_price,
+          pricePerSeat: p.price_per_seat ?? Math.round(p.solo_price / 4),
+        });
+      }
+    });
 
     return items;
   }
@@ -67,9 +90,9 @@
 
     row.innerHTML = featured.map(p => `
       <article class="offer-card">
-        <img src="${p.logo || fallbackLogo(p.name)}" alt="${p.name}" class="offer-card__logo" style="background:${(p.color || '#111827')}1A;" />
-        <span class="offer-card__manager">Managed by Losub</span>
-        <span class="offer-card__plan">Shares <strong>${p.name}</strong></span>
+        <img src="${escapeHtml(p.logo || fallbackLogo(p.name))}" alt="${escapeHtml(p.name)}" class="offer-card__logo" style="background:${escapeHtml((p.color || '#111827') + '1A')};" />
+        <span class="offer-card__manager">${p.planKind === "login" ? "Managed by Losub" : "Member-managed"}</span>
+        <span class="offer-card__plan">Shares <strong>${escapeHtml(p.name)}</strong></span>
         <div class="offer-card__contribution">
           <span class="offer-card__contribution-label">Your contribution</span>
           <span class="offer-card__contribution-value">${fmt(p.price)}<small>/mo</small></span>
@@ -80,7 +103,7 @@
   }
 
   function fallbackLogo(name) {
-    return `https://cdn.simpleicons.org/${name.toLowerCase().replace(/\s+/g, "")}/6B7280`;
+    return `https://cdn.simpleicons.org/${encodeURIComponent(String(name).toLowerCase().replace(/\s+/g, ""))}/6B7280`;
   }
 
   function renderPlanGrid() {
@@ -98,17 +121,28 @@
 
     grid.innerHTML = visible.map(p => {
       const isManagerCard = p.kind === "manager";
+      const isWaitlistCard = p.kind === "waitlist";
+      const isUnmanagedCard = p.kind === "unmanaged";
+      const isEmptyCard = isManagerCard || isWaitlistCard;
       const cta = isManagerCard
         ? `<button type="button" class="plan-card__cta plan-card__cta--full" data-plan-id="${p.planId}" data-become-manager="1">No group yet — Become manager</button>`
-        : `<button type="button" class="plan-card__cta" data-group-id="${p.groupId}">Join</button>`;
-      const seatsLine = isManagerCard ? "No open group yet" : `${p.seatsFilled}/${p.seatsTotal} seats filled`;
+        : isWaitlistCard
+          ? `<button type="button" class="plan-card__cta plan-card__cta--full" data-plan-id="${p.planId}" data-join-waitlist="1">No open group — Join waitlist</button>`
+          : isUnmanagedCard
+            ? `<button type="button" class="plan-card__cta" data-plan-id="${p.planId}" data-join-plan="1">Join</button>`
+          : `<button type="button" class="plan-card__cta" data-group-id="${p.groupId}">Join</button>`;
+      const seatsLine = isUnmanagedCard
+        ? `Managed by Losub · Save ${fmt(p.soloPrice - p.pricePerSeat)}`
+        : isEmptyCard
+          ? (isWaitlistCard ? "No open group yet · Managed by Losub" : "No open group yet")
+          : `${p.seatsFilled}/${p.seatsTotal} seats filled`;
       // Plans are always shown at the per-seat price members actually pay, never the solo price.
-      const priceLine = isManagerCard ? fmt(p.pricePerSeat) : fmt(p.price);
+      const priceLine = isUnmanagedCard || isEmptyCard ? fmt(p.pricePerSeat) : fmt(p.price);
 
       return `
-        <article class="plan-card ${isManagerCard ? 'plan-card--full' : ''}">
-          <img src="${p.logo || fallbackLogo(p.name)}" alt="${p.name}" class="plan-card__icon" style="background:${(p.color || '#111827')}1A;" />
-          <span class="plan-card__name">${p.name}</span>
+        <article class="plan-card ${isEmptyCard ? 'plan-card--full' : ''}">
+          <img src="${escapeHtml(p.logo || fallbackLogo(p.name))}" alt="${escapeHtml(p.name)}" class="plan-card__icon" style="background:${escapeHtml((p.color || '#111827') + '1A')};" />
+          <span class="plan-card__name">${escapeHtml(p.name)}</span>
           <span class="plan-card__seats">${seatsLine}</span>
           <div class="plan-card__bottom">
             <span class="plan-card__price">${priceLine}<small>/mo</small></span>
@@ -159,18 +193,102 @@
   function handleGridClick(e) {
     const joinBtn = e.target.closest("[data-group-id]");
     if (joinBtn) {
+      const group = openGroups.find(g => String(g.id) === String(joinBtn.dataset.groupId));
+      const alreadyMember = group && myGroups.some(g =>
+        g.kind !== "login" && String(g.planId) === String(group.planId)
+      );
+      if (alreadyMember) {
+        alert("You are already a member of this plan.");
+        return;
+      }
       joinGroup(joinBtn.dataset.groupId, joinBtn);
+      return;
+    }
+    const waitlistBtn = e.target.closest("[data-join-waitlist]");
+    if (waitlistBtn) {
+      const originalText = waitlistBtn.textContent;
+      waitlistBtn.disabled = true;
+      waitlistBtn.textContent = "Joining waitlist…";
+      Losub.rpc("join_waitlist", { p_plan_id: waitlistBtn.dataset.planId })
+        .then(result => {
+          alert(result.message || "You're on the waitlist.");
+          window.location.href = "/dashboard";
+        })
+        .catch(error => {
+          alert(error.message || "Couldn't join the waitlist.");
+          waitlistBtn.disabled = false;
+          waitlistBtn.textContent = originalText;
+        });
+      return;
+    }
+    const unmanagedJoinBtn = e.target.closest("[data-join-plan]");
+    if (unmanagedJoinBtn) {
+      const plan = catalogPlans.find(p => String(p.id) === unmanagedJoinBtn.dataset.planId);
+      if (plan) openUnmanagedJoinModal(plan);
       return;
     }
     const managerBtn = e.target.closest("[data-become-manager]");
     if (managerBtn) {
       const plan = catalogPlans.find(p => String(p.id) === managerBtn.dataset.planId);
+      const alreadyMember = plan && myGroups.some(g =>
+        g.kind !== "login" && String(g.planId) === String(plan.id)
+      );
+      if (alreadyMember) {
+        alert("You are already a member of this plan.");
+        return;
+      }
       if (plan) openManagerModal(plan);
     }
   }
 
   document.getElementById("newOffersRow").addEventListener("click", handleGridClick);
   document.getElementById("planGrid").addEventListener("click", handleGridClick);
+
+  // ---------- Unmanaged plan join confirmation ----------
+  function openUnmanagedJoinModal(plan) {
+    const alreadyMember = myGroups.some(g =>
+      g.kind === "login" && String(g.planId) === String(plan.id)
+    );
+    if (alreadyMember) {
+      alert("You are already a member of this plan.");
+      return;
+    }
+
+    activeUnmanagedPlan = plan;
+    const price = plan.price_per_seat ?? Math.round(plan.solo_price / 4);
+    document.getElementById("unmanagedJoinPlanName").textContent = plan.name;
+    document.getElementById("unmanagedJoinPrice").textContent = fmt(price);
+    document.getElementById("unmanagedJoinBalance").textContent = fmt(walletBalance);
+    const lowBalance = walletBalance < price;
+    document.getElementById("unmanagedJoinFundLink").hidden = !lowBalance;
+    document.getElementById("confirmUnmanagedJoin").disabled = lowBalance;
+    document.getElementById("unmanagedJoinOverlay").hidden = false;
+  }
+
+  function closeUnmanagedJoinModal() {
+    document.getElementById("unmanagedJoinOverlay").hidden = true;
+    activeUnmanagedPlan = null;
+  }
+
+  document.getElementById("unmanagedJoinClose").addEventListener("click", closeUnmanagedJoinModal);
+  document.getElementById("cancelUnmanagedJoin").addEventListener("click", closeUnmanagedJoinModal);
+  document.getElementById("unmanagedJoinOverlay").addEventListener("click", (e) => {
+    if (e.target.id === "unmanagedJoinOverlay") closeUnmanagedJoinModal();
+  });
+  document.getElementById("confirmUnmanagedJoin").addEventListener("click", async () => {
+    if (!activeUnmanagedPlan) return;
+    const btn = document.getElementById("confirmUnmanagedJoin");
+    btn.disabled = true;
+    btn.textContent = "Joining…";
+    try {
+      const result = await Losub.rpc("join_plan", { p_plan_id: activeUnmanagedPlan.id });
+      window.location.href = `/groups?id=${encodeURIComponent(result.id)}`;
+    } catch (error) {
+      alert(error.message || "Couldn't join this plan.");
+      btn.disabled = false;
+      btn.textContent = "Join and pay";
+    }
+  });
 
    // ---------- Manager offer modal (real — creates a group) ----------
   function openManagerModal(plan) {
@@ -239,17 +357,23 @@
   // ---------- Load real data ----------
   async function loadData() {
     try {
-      const [plansData, groupsData] = await Promise.all([
+      const [plansData, groupsData, walletData, myGroupsData] = await Promise.all([
         Losub.rpc("list_plans"),
         Losub.rpc("browse_groups"),
+        Losub.rpc("wallet_summary"),
+        Losub.rpc("get_my_groups"),
       ]);
 
       catalogPlans = plansData.plans || [];
       openGroups = groupsData.groups || [];
+      walletBalance = walletData.balance || 0;
+      myGroups = myGroupsData.groups || [];
     } catch (error) {
       Losub.showError(error);
       catalogPlans = [];
       openGroups = [];
+      walletBalance = 0;
+      myGroups = [];
     }
     renderAll();
   }

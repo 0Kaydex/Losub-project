@@ -4,24 +4,32 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #f2f4f6;
+  --ink: #f8fafc;
   --ink-deep: #ffffff;
-  --ink-soft: #b7c0c8;
-  --ink-faint: #8d99a3;
-  --paper: #11161b;
-  --note: #171d23;
-  --surface: #1b2229;
-  --line: #303a44;
-  --chip-accent: #263440;
-  --pastel-pink: #482a31;
-  --pastel-mint: #20382b;
-  --pastel-sand: #3b321e;
-  --pastel-lilac: #302b3e;
-  --pastel-sky: #203541;
-  --pastel-peach: #3c2c22;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 24px -12px rgba(0, 0, 0, 0.5);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px -8px rgba(0, 0, 0, 0.42);
-  --border-card: 1px solid rgba(255, 255, 255, 0.08);
+  --ink-soft: #9aa3b2;
+  --ink-faint: #6c7585;
+  --paper: #050608;
+  --white: #050608;
+  --note: #0c0e13;
+  --surface: #11141c;
+  --line: rgba(255, 255, 255, 0.1);
+  --primary: #1682fe;
+  --primary-hover: #3b98ff;
+  --primary-light: #60a9ff;
+  --accent: #1682fe;
+  --accent-soft: #93c5fd;
+  --chip-blue: #1682fe;
+  --chip-accent: rgba(22, 130, 254, 0.16);
+  --pastel-pink: #3a1922;
+  --pastel-mint: #103023;
+  --pastel-sand: #352512;
+  --pastel-lilac: #211c38;
+  --pastel-sky: #102442;
+  --pastel-peach: #352013;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 16px 32px -16px rgba(0, 0, 0, 0.72);
+  --shadow-card-2: 0 6px 14px rgba(0, 0, 0, 0.52), 0 22px 40px -16px rgba(0, 0, 0, 0.8);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+  --border-card: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 html:root[data-theme="dark"] body {
@@ -34,40 +42,45 @@ html:root[data-theme="dark"] .app-shell {
 }
 
 html:root[data-theme="dark"] .navbar {
-  background: rgba(17, 22, 27, 0.88);
+  background: rgba(5, 6, 8, 0.88);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html:root[data-theme="dark"] .sidebar {
+  background: #080a0f;
+  border-right-color: var(--line);
+}
+
+html:root[data-theme="dark"] .topbar {
+  background: rgba(5, 6, 8, 0.86);
   border-bottom-color: var(--line);
 }
 
+html:root[data-theme="dark"] .panel,
+html:root[data-theme="dark"] .stat-card,
+html:root[data-theme="dark"] .group-card,
+html:root[data-theme="dark"] .plan-card,
+html:root[data-theme="dark"] .offer-card,
+html:root[data-theme="dark"] .admin-stat-card,
+html:root[data-theme="dark"] .verification-card,
+html:root[data-theme="dark"] .seat-card,
+html:root[data-theme="dark"] .group-summary,
+html:root[data-theme="dark"] .msg-group-card,
+html:root[data-theme="dark"] .auth-card,
+html:root[data-theme="dark"] .modal {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
 html:root[data-theme="dark"] .hero {
-  background: var(--paper);
-}
-
-html:root[data-theme="dark"] .hero-bg {
-  filter: brightness(0.38) saturate(0.8);
-}
-
-html:root[data-theme="dark"] .hero::before {
-  background: radial-gradient(
-    circle at center,
-    rgba(17, 22, 27, 0.32) 10%,
-    rgba(17, 22, 27, 0.58) 100%
-  );
-}
-
-html:root[data-theme="dark"] .hero::after {
-  background: rgba(17, 22, 27, 0.18);
+  background: #050608;
 }
 
 html:root[data-theme="dark"] .showcase {
   background: var(--surface);
 }
 
-html:root[data-theme="dark"] .showcase__intro {
-  color: var(--ink);
-}
-
 html:root[data-theme="dark"] .footer {
-  background: var(--surface);
+  background: #040507;
 }
 
 html:root[data-theme="dark"] .footer__logo,
@@ -78,18 +91,20 @@ html:root[data-theme="dark"] .footer__contact {
 }
 
 html:root[data-theme="dark"] .footer__contact {
-  background: #2b333b;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 html:root[data-theme="dark"] .wallet-balance-card {
-  background: linear-gradient(135deg, #253746, #202a35);
+  background: linear-gradient(135deg, #070b14, #0f1c36);
+  border: 1px solid rgba(22, 130, 254, 0.34);
   color: var(--ink);
 }
 
 html:root[data-theme="dark"] .auth-google,
 html:root[data-theme="dark"] .amount-chip,
 html:root[data-theme="dark"] .wallet-fund-amount-control,
-html:root[data-theme="dark"] .wallet-fund-payment__option {
+html:root[data-theme="dark"] .wallet-fund-payment__option,
+html:root[data-theme="dark"] .thread-panel__composer input {
   background: var(--paper);
   color: var(--ink);
   border-color: var(--line);
@@ -97,7 +112,14 @@ html:root[data-theme="dark"] .wallet-fund-payment__option {
 
 html:root[data-theme="dark"] .auth-google:hover,
 html:root[data-theme="dark"] .amount-chip:hover {
-  background: var(--surface);
+  background: var(--note);
+  border-color: rgba(22, 130, 254, 0.45);
+}
+
+html:root[data-theme="dark"] .amount-chip.is-active {
+  background: #1682fe;
+  border-color: #1682fe;
+  color: #ffffff;
 }
 
 html:root[data-theme="dark"] .auth-divider::before,
@@ -106,7 +128,12 @@ html:root[data-theme="dark"] .auth-divider::after {
 }
 
 html:root[data-theme="dark"] .wallet-fund-summary {
-  background: var(--surface);
+  background: var(--note);
+  border-color: var(--line);
+}
+
+html:root[data-theme="dark"] .wallet-fund-summary__row--receive {
+  border-top-color: var(--line);
 }
 
 html:root[data-theme="dark"] .wallet-fund-error {
@@ -120,103 +147,151 @@ html:root[data-theme="dark"] .wallet-fund-error__icon {
 }
 
 html:root[data-theme="dark"] .mg-section--danger {
-  background: #351f22;
-  border-color: #704147;
+  background: #281318;
+  border-color: #6b2935;
+}
+
+html:root[data-theme="dark"] .mg-section--danger .mg-section__head h2 {
+  color: #fda4af;
 }
 
 html:root[data-theme="dark"] .seat-card__status--active {
-  background: #20382b;
+  background: var(--pastel-mint);
 }
 
 html:root[data-theme="dark"] .seat-card__status--pending {
-  background: #3b321e;
+  background: var(--pastel-sand);
 }
 
 html:root[data-theme="dark"] .seat-card__remove:hover {
-  background: #482a31;
+  background: var(--pastel-pink);
+  color: #fda4af;
 }
 
 html:root[data-theme="dark"] .role-chip--owner {
-  background: #3b321e;
-  color: #f2d58f;
+  background: var(--pastel-sand);
+  color: #fcd34d;
 }
 
 html:root[data-theme="dark"] .role-chip--admin,
 html:root[data-theme="dark"] .role-chip--manager {
-  background: #233b50;
-  color: #b8d9ff;
+  background: #102442;
+  color: #60a9ff;
 }
 
 html:root[data-theme="dark"] .wallet-fund-submit:hover:not(:disabled) {
-  background: #39434c;
+  background: #e2e8f0;
+  color: #050608;
 }
 
 html:root[data-theme="dark"] .wallet-balance-card__fund-btn,
 html:root[data-theme="dark"] .manager-banner__cta,
 html:root[data-theme="dark"] .wallet-mini__fund-btn {
-  background: #f2f4f6;
-  color: #14171a;
+  background: #ffffff;
+  color: #050608;
+}
+
+/* Primary action buttons on inverted ink/paper surfaces in dark mode */
+html:root[data-theme="dark"] .auth-submit:not(.auth-submit--danger),
+html:root[data-theme="dark"] .admin-action-btn--primary,
+html:root[data-theme="dark"] .offer-card__cta,
+html:root[data-theme="dark"] .plan-card__cta,
+html:root[data-theme="dark"] .group-card__cta,
+html:root[data-theme="dark"] .seat-card__invite-btn,
+html:root[data-theme="dark"] .wallet-fund-submit,
+html:root[data-theme="dark"] .tab-bar__btn.is-active {
+  color: #050608;
+}
+
+html:root[data-theme="dark"] .auth-submit--danger {
+  color: #ffffff;
+}
+
+html:root[data-theme="dark"] .auth-form .auth-submit,
+html:root[data-theme="dark"] .msg-composer .auth-submit {
+  color: #ffffff;
+}
+
+html:root[data-theme="dark"] .admin-action-btn--danger,
+html:root[data-theme="dark"] .logout-btn,
+html:root[data-theme="dark"] .leave-btn {
+  color: #fda4af;
 }
 
 html:root[data-theme="dark"] .status-pill--paid,
 html:root[data-theme="dark"] .status-pill--open,
 html:root[data-theme="dark"] .auth-message--success,
+html:root[data-theme="dark"] .airtime-message--success,
+html:root[data-theme="dark"] .airtime-tag,
+html:root[data-theme="dark"] .sidebar__badge,
+html:root[data-theme="dark"] .thread-panel__status--active,
 html:root[data-theme="dark"] .seat-card__status--active {
-  color: #b8edc8;
+  color: #86efac;
 }
 
 html:root[data-theme="dark"] .status-pill--pending,
 html:root[data-theme="dark"] .status-pill--filling,
 html:root[data-theme="dark"] .seat-card__status--pending {
-  color: #f2d58f;
+  color: #fcd34d;
 }
 
 html:root[data-theme="dark"] .status-pill--defaulted,
 html:root[data-theme="dark"] .status-pill--failed,
 html:root[data-theme="dark"] .status-pill--danger,
+html:root[data-theme="dark"] .admin-flag-pill,
+html:root[data-theme="dark"] .thread-panel__status--flagged,
 html:root[data-theme="dark"] .auth-message--error,
+html:root[data-theme="dark"] .airtime-message--error,
 html:root[data-theme="dark"] .wallet-payment-status--error {
-  color: #ffc0c4;
+  color: #fda4af;
 }
 
 html:root[data-theme="dark"] .status-pill--full {
-  color: #d7c8ff;
+  color: #c4b5fd;
 }
 
 html:root[data-theme="dark"] .tx-item__amount--in {
-  color: #b8edc8;
+  color: #86efac;
 }
 
 html:root[data-theme="dark"] .tx-item__amount--out {
-  color: #ffc0c4;
+  color: #fda4af;
 }
 
+html:root[data-theme="dark"] .admin-table__row--highlight td {
+  background: rgba(22, 130, 254, 0.14);
+}
+
+/* ---------- Theme toggle button ---------- */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 7px 13px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--ink);
   font: 600 13px var(--font-body);
   white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .theme-toggle:hover {
-  background: var(--chip-accent);
+  background: var(--note);
+  border-color: var(--chip-blue);
 }
 
 .theme-toggle:focus-visible {
   outline: 2px solid var(--chip-blue);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .sidebar__theme-toggle {
-  width: 100%;
+  width: calc(100% - 24px);
+  margin: 4px 12px 6px;
   justify-content: flex-start;
   border-color: transparent;
   background: transparent;
@@ -225,17 +300,14 @@ html:root[data-theme="dark"] .tx-item__amount--out {
 }
 
 .sidebar__theme-toggle:hover {
-  background: var(--paper);
+  background: var(--note);
   color: var(--ink);
+  border-color: transparent;
 }
 
 .admin-shell .sidebar__theme-toggle:hover {
-  background: #1f1d18;
-  color: #f5f3ec;
-}
-
-.auth-theme-toggle {
-  float: right;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
 }
 
 @media (max-width: 720px) {

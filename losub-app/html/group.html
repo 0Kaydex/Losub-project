@@ -79,9 +79,12 @@
           </section>
 
           <section class="panel" id="accessPanel" hidden>
-            <div class="section-header"><h2>Plan access</h2></div>
-            <p class="manager-note">Your manager shared the link to access this plan.</p>
-            <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit">Open access link</a>
+            <div class="section-header"><h2 id="accessPanelTitle">Plan access</h2></div>
+            <p class="manager-note" id="accessPanelNote">Your manager shared the link to access this plan.</p>
+            <div class="access-actions">
+              <button type="button" id="viewLoginBtn" class="auth-submit" hidden>View login</button>
+              <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit" hidden>Open access link</a>
+            </div>
           </section>
 
           <section class="panel">
@@ -94,15 +97,15 @@
         <!-- Sidebar -->
         <aside>
           <section class="panel">
-            <div class="section-header"><h2>Manager</h2></div>
+            <div class="section-header"><h2 id="managerSectionTitle">Manager</h2></div>
             <div class="manager-card">
               <span class="manager-card__avatar" id="managerInitial"></span>
               <div>
                 <p class="manager-card__name" id="managerName">—</p>
-                <p class="manager-card__meta">Plan manager</p>
+                <p class="manager-card__meta" id="managerMeta">Plan manager</p>
               </div>
             </div>
-            <p class="manager-note">Payments and billing are handled directly by Losub — your manager only manages seats.</p>
+            <p class="manager-note" id="managerNote">Payments and billing are handled directly by Losub — your manager only manages seats.</p>
             <a href="#" id="messageGroupLink" class="auth-submit message-group-link"><svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#message"></use></svg> Message the group</a>
           </section>
 
@@ -113,6 +116,24 @@
         </aside>
       </div>
       </main>
+    </div>
+  </div>
+
+  <!-- ============ LOGIN DETAILS MODAL ============ -->
+  <div class="modal-overlay" id="loginDetailsOverlay" hidden>
+    <div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginDetailsModalTitle">
+      <button type="button" class="modal__close" id="loginDetailsClose" aria-label="Close">&times;</button>
+      <h2 id="loginDetailsModalTitle">Login details</h2>
+      <p class="modal__sub">Keep these shared account login details private. Copy each field below to sign in.</p>
+      <div class="login-note" id="loginNoteBox" hidden>
+        <span class="login-note__label">Note</span>
+        <p class="login-note__text" id="loginNoteText"></p>
+      </div>
+      <div class="login-fields" id="loginFieldsList"></div>
+      <p class="login-copy-error" id="loginCopyError" role="alert" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="auth-submit" id="loginDetailsDone">Close</button>
+      </div>
     </div>
   </div>
 

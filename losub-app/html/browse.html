@@ -137,6 +137,22 @@
     </div>
   </div>
 
+  <!-- ============ UNMANAGED PLAN JOIN MODAL ============ -->
+  <div class="modal-overlay" id="unmanagedJoinOverlay" hidden>
+    <div class="modal">
+      <button type="button" class="modal__close" id="unmanagedJoinClose" aria-label="Close">&times;</button>
+      <h2>Join <span id="unmanagedJoinPlanName">this plan</span></h2>
+      <p class="modal__sub">Losub will place you in a group with a ready login, or open a new group if every group is full.</p>
+      <p class="modal__sub">Seat price: <strong id="unmanagedJoinPrice">—</strong></p>
+      <p class="modal__sub">Wallet balance: <strong id="unmanagedJoinBalance">—</strong></p>
+      <div class="modal__actions">
+        <button type="button" class="auth-submit" id="confirmUnmanagedJoin">Join and pay</button>
+        <a href="/wallet" class="link-btn" id="unmanagedJoinFundLink" hidden>Fund wallet</a>
+        <button type="button" class="link-btn" id="cancelUnmanagedJoin">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ MANAGER OFFER MODAL ============ -->
   <div class="modal-overlay" id="managerModalOverlay" hidden>
     <div class="modal">

@@ -1,18 +1,25 @@
 async function initAppShell() {
 
     const sidebar = document.getElementById("sidebar");
+    const appShell = document.querySelector(".app-shell");
     const backdrop = document.getElementById("shellBackdrop");
     const collapseBtn = document.getElementById("sidebarCollapseBtn");
     const menuBtn = document.getElementById("topbarMenuBtn");
 
 
   // ---------- Desktop collapse (persisted) ----------
+  function setSidebarCollapsed(isCollapsed) {
+    sidebar?.classList.toggle("is-collapsed", isCollapsed);
+    appShell?.classList.toggle("is-sidebar-collapsed", isCollapsed);
+  }
+
   if (localStorage.getItem("losub_sidebar_collapsed") === "true") {
-    sidebar.classList.add("is-collapsed");
+    setSidebarCollapsed(true);
   }
 
   collapseBtn?.addEventListener("click", () => {
-    const isCollapsed = sidebar.classList.toggle("is-collapsed");
+    const isCollapsed = !sidebar.classList.contains("is-collapsed");
+    setSidebarCollapsed(isCollapsed);
     localStorage.setItem("losub_sidebar_collapsed", isCollapsed);
   });
 

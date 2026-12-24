@@ -6,6 +6,31 @@
 const SUPABASE_URL = "https://nefibfwiixdapypqqywx.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EnDcKFbOlpT3DOG4c99GWQ_eqzU4Gxv";
 
+window.LosubDate = Object.freeze({
+  formatDate(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-NG", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Africa/Lagos",
+    }).format(date);
+  },
+  formatDateTime(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-NG", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "Africa/Lagos",
+    }).format(date);
+  },
+});
+
 const LOSUB_LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0", ""];
 const LOSUB_IS_LOCAL = LOSUB_LOCAL_HOSTNAMES.includes(window.location.hostname) || window.location.protocol === "file:";
 

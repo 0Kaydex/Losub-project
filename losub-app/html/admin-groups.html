@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="../js/theme.js"></script>
 <title>Groups & Plans — Losub Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+  rel="stylesheet"
+/>
 <link rel="stylesheet" href="../css/base.css" />
 <link rel="stylesheet" href="../css/shared.css" />
 <link rel="stylesheet" href="../css/app-shell.css" />
@@ -23,9 +29,12 @@
       </header>
 
       <main class="page-content">
-        <section class="page__header">
-          <h2>All groups</h2>
-          <p>Every active plan group on the platform.</p>
+        <section class="page__header" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h2>All groups</h2>
+            <p>Every active plan group on the platform.</p>
+          </div>
+          <button type="button" class="admin-action-btn admin-action-btn--primary" id="openUnmanagedGroupBtn" hidden>Open unmanaged group</button>
         </section>
 
         <div class="admin-search">
@@ -36,6 +45,7 @@
           <button type="button" class="tab-bar__btn is-active" data-status="all">All</button>
           <button type="button" class="tab-bar__btn" data-status="active">Active</button>
           <button type="button" class="tab-bar__btn" data-status="full">Full</button>
+          <button type="button" class="tab-bar__btn" data-status="needs_login">Needs login</button>
           <button type="button" class="tab-bar__btn" data-status="exit_requested">Exit requested</button>
         </div>
 
@@ -47,6 +57,64 @@
           <p class="empty-state" id="groupsEmpty" hidden>No groups match your search.</p>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- ============ OPEN UNMANAGED GROUP MODAL ============ -->
+  <div class="modal-overlay" id="openGroupOverlay" hidden>
+    <div class="modal">
+      <button type="button" class="modal__close" id="openGroupClose" aria-label="Close">&times;</button>
+      <h2>Open unmanaged group</h2>
+      <p class="modal__sub">Creates a new Losub-run group for an unmanaged plan. Every member pays the full seat price.</p>
+      <form id="openGroupForm" style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+        <label class="auth-field">
+          <span>Unmanaged plan</span>
+          <select id="openGroupPlanSelect" required style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;"></select>
+        </label>
+        <label class="auth-field">
+          <span>Group label</span>
+          <input id="openGroupLabelInput" maxlength="100" placeholder="CapCut 1" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;" />
+        </label>
+        <label class="auth-field">
+          <span>Login details for this group</span>
+          <textarea id="openGroupAccessInput" maxlength="2000" placeholder="Email: account@example.com&#10;Password: yourpassword" style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+        </label>
+        <label class="auth-field">
+          <span>Note for members (optional)</span>
+          <textarea id="openGroupNoteInput" maxlength="1000" placeholder="e.g. Sign in with Google using the email and password below." style="width:100%;min-height:68px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;"></textarea>
+        </label>
+        <div class="modal__actions">
+          <button type="submit" class="auth-submit" id="confirmOpenGroup">Open group</button>
+          <button type="button" class="link-btn" id="cancelOpenGroup">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ EDIT UNMANAGED GROUP MODAL ============ -->
+  <div class="modal-overlay" id="editGroupOverlay" hidden>
+    <div class="modal">
+      <button type="button" class="modal__close" id="editGroupClose" aria-label="Close">&times;</button>
+      <h2>Edit unmanaged group</h2>
+      <p class="modal__sub" id="editGroupSub">Assign a label and unique login details to this group.</p>
+      <form id="editGroupForm" style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+        <label class="auth-field">
+          <span>Group label</span>
+          <input id="editGroupLabelInput" maxlength="100" required style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;" />
+        </label>
+        <label class="auth-field">
+          <span>Login details for this group</span>
+          <textarea id="editGroupAccessInput" maxlength="2000" required placeholder="Email: account@example.com&#10;Password: yourpassword" style="width:100%;min-height:88px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;"></textarea>
+        </label>
+        <label class="auth-field">
+          <span>Note for members (optional)</span>
+          <textarea id="editGroupNoteInput" maxlength="1000" placeholder="e.g. Sign in with Google using the email and password below." style="width:100%;min-height:68px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;"></textarea>
+        </label>
+        <div class="modal__actions">
+          <button type="submit" class="auth-submit" id="confirmEditGroup">Save details</button>
+          <button type="button" class="link-btn" id="cancelEditGroup">Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -1,177 +1,575 @@
+/* ===========================================================
+   Airtime & Data — Modern Nigerian fintech top-up UI
+   =========================================================== */
+
+.airtime-wrap {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.airtime-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
 .airtime-tag {
   display: inline-block;
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
-  background: var(--pastel-mint);
-  color: #1f5c3f;
-  padding: 3px 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--chip-accent);
+  color: var(--chip-blue);
+  padding: 4px 10px;
   border-radius: var(--r-pill);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
-.page__header h2 { font-size: 22px; font-weight: 700; color: var(--ink); }
-.page__header p { margin-top: 4px; color: var(--ink-soft); font-size: 14px; }
-
-.airtime-layout {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 20px;
-  margin-top: 24px;
-  align-items: start;
-}
-
-.panel {
+.airtime-balance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: var(--r-pill);
   background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-  padding: 22px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
 }
 
+.airtime-balance-pill__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.airtime-balance-pill__val {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.airtime-card {
+  padding: 26px;
+}
+
+/* ---------- Segmented Toggle ---------- */
 .airtime-type-toggle {
   display: flex;
-  background: var(--chip-accent);
+  background: var(--note);
+  border: 1px solid var(--line);
   border-radius: var(--r-pill);
   padding: 4px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .airtime-type-toggle__btn {
   flex: 1;
-  padding: 9px 0;
+  padding: 10px 0;
   border: none;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-soft);
   border-radius: var(--r-pill);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .airtime-type-toggle__btn.is-active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  background: #1682fe;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(22, 130, 254, 0.65);
 }
 
+/* ---------- Recent 4 numbers ---------- */
+.recent-numbers {
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--note);
+  border: 1px solid var(--line);
+}
+
+.recent-numbers[hidden] { display: none; }
+
+.recent-numbers__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.recent-numbers__clear {
+  border: none;
+  background: none;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  border-radius: 6px;
+}
+
+.recent-numbers__clear:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.recent-numbers__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.recent-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recent-chip:hover {
+  border-color: #1682fe;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.recent-chip__phone {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.recent-chip__provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--note);
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
+}
+
+.recent-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--provider-color, #1682fe);
+}
+
+/* ---------- Fields ---------- */
 .airtime-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 18px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
+  margin-bottom: 20px;
 }
 
-.airtime-field input {
-  font-size: 14px;
-  font-weight: 400;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--paper);
+.airtime-field__label {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink);
-}
-.airtime-field input:focus {
-  outline: 2px solid var(--chip-blue);
-  outline-offset: 1px;
 }
 
 .network-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: 10px;
 }
 
 .network-chip {
-  padding: 12px 8px;
-  border: 2px solid var(--line);
-  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
   background: var(--paper);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-soft);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.network-chip__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--ink));
+  flex-shrink: 0;
+}
+
+.network-chip:hover {
+  border-color: var(--chip-color, #1682fe);
+  transform: translateY(-1px);
 }
 
 .network-chip.is-active {
   border-color: var(--chip-color, var(--ink));
   color: var(--ink);
-  background: color-mix(in srgb, var(--chip-color, var(--ink)) 12%, var(--paper));
+  background: color-mix(in srgb, var(--chip-color, var(--ink)) 14%, var(--surface));
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--chip-color, #1682fe) 65%, transparent);
 }
+
+.phone-input-wrap,
+.amount-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  min-height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.phone-input-wrap:focus-within,
+.amount-input-wrap:focus-within {
+  border-color: #1682fe;
+  box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
+}
+
+.phone-input-wrap input,
+.amount-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-input-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--chip-blue);
+  background: var(--chip-accent);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
+}
+
+.amount-input-prefix {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.amount-input-wrap input::-webkit-inner-spin-button,
+.amount-input-wrap input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.amount-input-wrap input[type="number"] { -moz-appearance: textfield; }
 
 .amount-quick-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 22px;
 }
 
 .amount-chip {
-  padding: 10px;
+  padding: 12px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
   background: var(--paper);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.amount-chip:hover {
+  border-color: #1682fe;
+  background: var(--note);
+  transform: translateY(-1px);
 }
 
 .amount-chip.is-active {
-  border-color: var(--ink);
-  background: var(--pastel-sky);
+  border-color: #1682fe;
+  background: #1682fe;
+  color: #ffffff;
+}
+
+/* ---------- Data Plans Grouped by Duration ---------- */
+.data-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.data-duration-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--note);
+  border: 1px solid var(--line);
+}
+
+.duration-tab {
+  padding: 6px 13px;
+  border: none;
+  background: transparent;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.duration-tab:hover { color: var(--ink); }
+
+.duration-tab.is-active {
+  background: #1682fe;
+  color: #ffffff;
 }
 
 .data-plan-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 18px;
+  margin-bottom: 22px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.data-group__title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+}
+
+.data-group__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
 }
 
 .data-plan-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
   background: var(--paper);
   font-size: 13px;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.data-plan-item:hover {
+  border-color: #1682fe;
+  transform: translateY(-1px);
 }
 
 .data-plan-item.is-active {
-  border-color: var(--ink);
-  background: var(--pastel-sky);
+  border-color: #1682fe;
+  background: var(--chip-accent);
 }
 
-.data-plan-item__name { font-weight: 700; color: var(--ink); }
-.data-plan-item__validity { font-size: 11px; color: var(--ink-soft); display: block; }
-.data-plan-item__price { font-weight: 700; color: var(--ink); }
+.data-plan-item__name {
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
 
+.data-plan-item__badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+}
+
+.data-plan-item__price {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--chip-blue);
+  white-space: nowrap;
+}
+
+.airtime-loading {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 24px 12px;
+}
+
+/* ---------- Messages & Submit ---------- */
 .airtime-message {
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  font-size: 13px;
-  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  margin-bottom: 18px;
 }
-.airtime-message--error { background: var(--pastel-pink); color: #8c2a3f; }
-.airtime-message--success { background: var(--pastel-mint); color: #1f5c3f; }
 
-.airtime-summary h3 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 14px; }
+.airtime-message--error { background: var(--pastel-pink); color: #9f1239; }
+.airtime-message--success { background: var(--pastel-mint); color: #166534; }
 
-.summary-row {
+.airtime-submit {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 14px;
+  background: #1682fe;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 12px 26px -12px rgba(22, 130, 254, 0.7);
+  transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.airtime-submit:hover:not(:disabled) {
+  background: #2f91ff;
+  transform: translateY(-1px);
+}
+
+.airtime-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* ---------- Confirmation Modal ---------- */
+.airtime-confirm-modal {
+  max-width: 420px;
+}
+
+.confirm-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1682fe;
+  background: var(--chip-accent);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  margin-bottom: 10px;
+}
+
+.confirm-summary-card {
+  margin: 20px 0 22px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: var(--note);
+  border: 1px solid var(--line);
+}
+
+.confirm-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 10px 0;
+  gap: 14px;
+  padding: 13px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-soft);
 }
-.summary-row:last-child { border-bottom: none; }
-.summary-row span:last-child { color: var(--ink); font-weight: 600; }
 
-.summary-row--total span:last-child { font-size: 17px; font-weight: 700; }
+.confirm-row:last-child { border-bottom: none; }
 
-@media (max-width: 900px) {
-  .airtime-layout { grid-template-columns: 1fr; }
+.confirm-row strong {
+  color: var(--ink);
+  font-weight: 700;
+  text-align: right;
+}
+
+.confirm-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-row--total strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #1682fe;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-cancel-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.confirm-cancel-btn:hover:not(:disabled) {
+  background: var(--note);
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .airtime-card { padding: 20px; }
+  .recent-numbers__grid,
+  .data-group__grid { grid-template-columns: 1fr; }
+  .network-grid { grid-template-columns: repeat(2, 1fr); }
 }

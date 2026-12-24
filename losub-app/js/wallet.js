@@ -148,17 +148,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const isIn =
           tx.amount > 0;
 
-        const dateStr =
-          new Date(
-            tx.created_at
-          ).toLocaleDateString(
-            "en-NG",
-            {
-              day: "numeric",
-              month: "short",
-              year: "numeric"
-            }
-          );
+        const dateStr = LosubDate.formatDate(tx.created_at);
 
         return `
           <li class="tx-item">
@@ -660,7 +650,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         doc.setFontSize(10);
 
         doc.text(
-          `Generated: ${new Date().toLocaleDateString()}`,
+          `Generated: ${LosubDate.formatDate(new Date())}`,
           14,
           25
         );
@@ -710,17 +700,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               y = 20;
             }
 
-            const dateStr =
-              new Date(
-                tx.created_at
-              ).toLocaleDateString(
-                "en-NG",
-                {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric"
-                }
-              );
+            const dateStr = LosubDate.formatDate(tx.created_at);
 
             const amountStr =
               `${

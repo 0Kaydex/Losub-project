@@ -1,46 +1,64 @@
+/* ===========================================================
+   Admin & Owner Shell — obsidian slate control plane
+   =========================================================== */
+
 .admin-shell .sidebar {
-  background: #14120E;
-  border-right: 1px solid #2A2823;
+  background: #070b14;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.admin-shell .sidebar__top {
+  border-bottom-color: rgba(148, 163, 184, 0.14);
 }
 
 .admin-shell .sidebar__logo {
-  color: #F5F3EC;
+  color: #f8fafc;
 }
 
 .admin-shell .sidebar__collapse-btn {
-  color: #9C9A8F;
+  color: #94a3b8;
+}
+
+.admin-shell .sidebar__collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
 }
 
 .admin-shell .sidebar__link {
-  color: #B5B3A6;
+  color: #94a3b8;
 }
 
 .admin-shell .sidebar__link:hover {
-  background: #1F1D18;
-  color: #F5F3EC;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
 }
 
 .admin-shell .sidebar__link.is-active {
-  background: #2A2410;
-  color: #F2B84B;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
+.admin-shell .sidebar__link.is-active::before {
+  background: #f59e0b;
 }
 
 .admin-shell .sidebar__badge {
-  background: #3A2E10;
-  color: #F2B84B;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
 }
 
 .admin-shell .sidebar__user {
-  border-top: 1px solid #2A2823;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
 }
 
 .admin-shell .sidebar__user:hover {
-  background: #1F1D18;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .admin-shell .sidebar__avatar {
-  background: #F2B84B;
-  color: #14120E;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #070b14;
 }
 
 .admin-shell .sidebar__label {
@@ -50,14 +68,16 @@
 .admin-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  background: #2A2410;
-  color: #F2B84B;
+  gap: 5px;
+  padding: 2px 8px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
   border-radius: var(--r-pill);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  margin-left: 10px;
+  margin-left: 6px;
 }

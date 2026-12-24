@@ -178,9 +178,12 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       const isHidden = input.type === "password";
       input.type = isHidden ? "text" : "password";
-      eyeIcon.classList.toggle("is-visible", isHidden);
-      eyeOffIcon.classList.toggle("is-visible", !isHidden);
+      eyeIcon.hidden = isHidden;
+      eyeOffIcon.hidden = !isHidden;
+      eyeIcon.classList.toggle("is-visible", !isHidden);
+      eyeOffIcon.classList.toggle("is-visible", isHidden);
       btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+      btn.setAttribute("aria-pressed", String(isHidden));
     });
   });
 
