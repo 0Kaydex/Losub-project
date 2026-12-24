@@ -126,6 +126,16 @@ begin
   if exists (select 1 from public.group_members where group_id = p_id and user_id = v_uid) then
     raise exception 'You''re already in this group.';
   end if;
+  if exists (
+    select 1
+      from public.group_members gm
+      join public.groups gx on gx.id = gm.group_id
+     where gm.user_id = v_uid
+       and gx.plan_id = g.plan_id
+       and gx.status = 'active'
+  ) then
+    raise exception 'You are already a member of this plan.';
+  end if;
 
   select count(*) into v_filled from public.group_members where group_id = p_id;
   if v_filled >= g.seats_total then
@@ -159,6 +169,14 @@ begin
       cross join lateral (select count(*)::int as n from public.group_members where group_id = g.id) f
      where g.status = 'active' and p.is_active and p.kind = 'managed' and f.n < g.seats_total
        and not exists (select 1 from public.group_members x where x.group_id = g.id and x.user_id = v_uid)
+        and not exists (
+          select 1
+            from public.group_members x
+            join public.groups gx on gx.id = x.group_id
+           where x.user_id = v_uid
+             and gx.plan_id = g.plan_id
+             and gx.status = 'active'
+        )
   ), '[]'::jsonb));
 end $$;
 

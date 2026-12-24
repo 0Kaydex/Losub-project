@@ -359,12 +359,14 @@ await test("joining charges the seat price, blocks duplicates, and updates seats
   await rpc("chi", "join_group", spotifyGroup);
   assert.equal(await balance("chi"), 295000 - 80000);
   await fails(rpc("chi", "join_group", spotifyGroup), /already in this group/);
+  const secondSpotifyGroup = (await rpc("dayo", "create_group", spotify)).id;
+  await fails(rpc("chi", "join_group", secondSpotifyGroup), /already a member of this plan/);
   await fails(rpc("femi", "join_group", spotifyGroup), /Insufficient wallet balance/);
   const mine = (await rpc("chi", "get_my_groups")).groups[0];
   assert.equal(mine.seatsFilled, 2); assert.equal(mine.yourPrice, 800); assert.equal(mine.role, "member");
 });
 await test("browse shows open groups the user is not already in", async () => {
-  assert.equal((await rpc("dayo", "browse_groups")).groups.length, 1);
+  assert.equal((await rpc("dayo", "browse_groups")).groups.length, 0);
   assert.equal((await rpc("chi", "browse_groups")).groups.length, 0);
 });
 await test("a full group refuses new members", async () => {
@@ -393,10 +395,10 @@ await test("the manager sees members (without emails); others cannot; manager ca
 });
 await test("members can leave and be removed", async () => {
   await rpc("chi", "leave_group", spotifyGroup);
-  await rpc("dayo", "join_group", spotifyGroup);
-  await rpc("bola", "remove_member", spotifyGroup, ids.dayo);
-  assert.equal((await q("dayo", `select text from notifications where text like '%removed%'`)).length, 1);
-  await fails(rpc("dayo", "leave_group", spotifyGroup), /not in this group/, "PT404");
+  await rpc("efe", "join_group", spotifyGroup);
+  await rpc("bola", "remove_member", spotifyGroup, ids.efe);
+  assert.equal((await q("efe", `select text from notifications where text like '%removed%'`)).length, 1);
+  await fails(rpc("efe", "leave_group", spotifyGroup), /not in this group/, "PT404");
 });
 
 console.log("\nWaitlist");

@@ -193,6 +193,14 @@
   function handleGridClick(e) {
     const joinBtn = e.target.closest("[data-group-id]");
     if (joinBtn) {
+      const group = openGroups.find(g => String(g.id) === String(joinBtn.dataset.groupId));
+      const alreadyMember = group && myGroups.some(g =>
+        g.kind !== "login" && String(g.planId) === String(group.planId)
+      );
+      if (alreadyMember) {
+        alert("You are already a member of this plan.");
+        return;
+      }
       joinGroup(joinBtn.dataset.groupId, joinBtn);
       return;
     }
