@@ -75,6 +75,10 @@
   margin-bottom: 16px;
 }
 
+.wallet-filters .tab-bar {
+  margin-bottom: 0;
+}
+
 .wallet-date-range {
   display: flex;
   flex-wrap: wrap;
@@ -86,6 +90,7 @@
 }
 
 .wallet-date-range input[type="date"] {
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -98,6 +103,23 @@
   outline: none;
   border-color: var(--chip-blue);
   box-shadow: 0 0 0 3px rgba(22, 130, 254, 0.16);
+}
+
+.wallet-date-range .link-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--note);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wallet-date-range .link-btn:hover {
+  border-color: var(--chip-blue);
+  background: var(--chip-accent);
+  color: var(--chip-blue);
 }
 
 .tx-list {
@@ -448,6 +470,21 @@
 @media (max-width: 520px) {
   .modal-overlay { padding: 12px; }
   .wallet-balance-card { padding: 22px 20px; }
+  .wallet-date-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .wallet-date-range input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+  }
+  .wallet-date-range .link-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    text-align: center;
+  }
   .wallet-fund-modal { max-height: min(92vh, 720px); padding: 26px 20px 20px; border-radius: 20px; }
   .amount-quick-grid { gap: 8px; }
   .amount-chip { min-height: 44px; font-size: 13px; }
