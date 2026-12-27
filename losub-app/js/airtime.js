@@ -30,6 +30,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const cancelConfirmBtn = document.getElementById("cancelConfirmBtn");
   const confirmBuyBtn = document.getElementById("confirmBuyBtn");
 
+  // Result modal elements
+  const resultOverlay = document.getElementById("resultModalOverlay");
+  const resultCloseBtn = document.getElementById("resultModalClose");
+  const resultDoneBtn = document.getElementById("resultDoneBtn");
+
+  // Recent numbers dropdown wrapper
+  const phoneFieldWrap = document.getElementById("phoneFieldWrap");
+  const recentNumbersSection = document.getElementById("recentNumbersSection");
+
   function showMessage(text, type = "error") {
     messageBox.textContent = text;
     messageBox.className = `airtime-message airtime-message--${type}`;
@@ -83,18 +92,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderRecents();
   }
 
+  function showRecents() {
+    if (getRecents().length > 0) {
+      recentNumbersSection.hidden = false;
+    }
+  }
+
+  function hideRecents() {
+    recentNumbersSection.hidden = true;
+  }
+
   function renderRecents() {
-    const section = document.getElementById("recentNumbersSection");
     const grid = document.getElementById("recentNumbersGrid");
     const recents = getRecents();
 
     if (!recents.length) {
-      section.hidden = true;
+      hideRecents();
       grid.textContent = "";
       return;
     }
 
-    section.hidden = false;
     grid.textContent = "";
 
     recents.forEach((entry) => {
@@ -122,11 +139,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         phoneInput.value = entry.phone;
         selectNetwork(entry.network);
         hideMessage();
+        hideRecents();
       });
 
       grid.append(btn);
     });
   }
+
+  phoneInput.addEventListener("focus", showRecents);
+  phoneInput.addEventListener("click", showRecents);
+  document.addEventListener("pointerdown", (e) => {
+    if (!recentNumbersSection.hidden && !phoneFieldWrap.contains(e.target)) {
+      hideRecents();
+    }
+  });
 
   document.getElementById("clearRecentsBtn").addEventListener("click", () => {
     try {
@@ -384,8 +410,65 @@ document.addEventListener("DOMContentLoaded", async () => {
   confirmOverlay.addEventListener("click", (e) => {
     if (e.target === confirmOverlay) closeConfirmModal();
   });
+
+  // ---------- Result Modal ----------
+  const RESULT_ICONS = {
+    success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`,
+    pending: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    error: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+  };
+
+  function openResultModal({ status, badge, title, message, network, phone, planName, total, reference }) {
+    const iconEl = document.getElementById("resultIcon");
+    iconEl.className = `result-icon result-icon--${status}`;
+    iconEl.innerHTML = RESULT_ICONS[status] || RESULT_ICONS.error;
+
+    const badgeEl = document.getElementById("resultBadge");
+    badgeEl.className = `result-badge result-badge--${status}`;
+    badgeEl.textContent = badge;
+
+    document.getElementById("resultModalTitle").textContent = title;
+    document.getElementById("resultMessage").textContent = message;
+    document.getElementById("resultNetwork").textContent = NETWORK_META[network]?.label || network;
+    document.getElementById("resultPhone").textContent = phone;
+
+    const planRow = document.getElementById("resultPlanRow");
+    if (planName) {
+      document.getElementById("resultPlanName").textContent = planName;
+      planRow.hidden = false;
+    } else {
+      planRow.hidden = true;
+    }
+
+    const refRow = document.getElementById("resultRefRow");
+    if (reference) {
+      document.getElementById("resultRef").textContent = reference;
+      refRow.hidden = false;
+    } else {
+      refRow.hidden = true;
+    }
+
+    document.getElementById("resultTotal").textContent = fmt(total);
+    resultDoneBtn.textContent = status === "error" ? "Close" : "Done";
+    resultOverlay.hidden = false;
+  }
+
+  function closeResultModal() {
+    resultOverlay.hidden = true;
+  }
+
+  resultCloseBtn.addEventListener("click", closeResultModal);
+  resultDoneBtn.addEventListener("click", closeResultModal);
+  resultOverlay.addEventListener("click", (e) => {
+    if (e.target === resultOverlay) closeResultModal();
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !confirmOverlay.hidden) closeConfirmModal();
+    if (e.key === "Escape") {
+      if (!resultOverlay.hidden) closeResultModal();
+      else if (!confirmOverlay.hidden) closeConfirmModal();
+      else if (!recentNumbersSection.hidden) hideRecents();
+    }
   });
 
   // ---------- Step 1: Validate & Open Confirmation Popup ----------
@@ -419,33 +502,58 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ---------- Step 2: Confirm & Execute Purchase ----------
   confirmBuyBtn.addEventListener("click", async () => {
     const phone = phoneInput.value.replace(/\s+/g, "").trim();
-    const body = currentType === "airtime"
-      ? { network: currentNetwork, phone, amount: selectedAmount }
+    const purchaseType = currentType;
+    const purchaseNetwork = currentNetwork;
+    const purchasePlanName = purchaseType === "data" && selectedDataPlan ? selectedDataPlan.name : "";
+    const purchaseTotal = purchaseType === "airtime" ? selectedAmount : selectedDataPlan?.price;
+    const body = purchaseType === "airtime"
+      ? { network: purchaseNetwork, phone, amount: selectedAmount }
       : {
-          network: currentNetwork,
+          network: purchaseNetwork,
           phone,
           serviceID: selectedDataPlan.serviceID,
           variation_code: selectedDataPlan.code,
         };
 
+    hideMessage();
     confirmBuyBtn.disabled = true;
     cancelConfirmBtn.disabled = true;
     confirmBuyBtn.textContent = "Processing…";
 
     try {
-      const data = await Losub.invoke(`gsubz/${currentType}`, { body });
-      saveRecent(phone, currentNetwork);
+      const data = await Losub.invoke(`gsubz/${purchaseType}`, { body });
+      saveRecent(phone, purchaseNetwork);
       confirmBuyBtn.disabled = false;
       cancelConfirmBtn.disabled = false;
       closeConfirmModal();
 
       if (data.pending) {
-        showMessage(data.error || `Purchase pending. Reference: ${data.reference}`);
+        openResultModal({
+          status: "pending",
+          badge: "Pending",
+          title: "Purchase pending",
+          message: data.error || "Your purchase is being processed. Please check your wallet history shortly.",
+          network: purchaseNetwork,
+          phone,
+          planName: purchasePlanName,
+          total: purchaseTotal,
+          reference: data.reference || "",
+        });
         loadWalletBalance();
         return;
       }
 
-      showMessage(data.message || "Purchase successful.", "success");
+      openResultModal({
+        status: "success",
+        badge: "Success",
+        title: "Purchase successful",
+        message: data.message || `Your ${purchaseType} top-up was completed successfully.`,
+        network: purchaseNetwork,
+        phone,
+        planName: purchasePlanName,
+        total: purchaseTotal,
+        reference: data.reference || "",
+      });
       selectedAmount = null;
       selectedDataPlan = null;
       amountInput.value = "";
@@ -456,7 +564,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       confirmBuyBtn.disabled = false;
       cancelConfirmBtn.disabled = false;
       closeConfirmModal();
-      showMessage(error.message || "Purchase failed. Please try again.");
+      openResultModal({
+        status: "error",
+        badge: "Failed",
+        title: "Purchase failed",
+        message: error.message || "We couldn't complete this purchase. Please try again.",
+        network: purchaseNetwork,
+        phone,
+        planName: purchasePlanName,
+        total: purchaseTotal,
+      });
     }
   });
 

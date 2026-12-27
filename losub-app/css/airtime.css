@@ -88,13 +88,23 @@
   box-shadow: 0 4px 12px -4px rgba(22, 130, 254, 0.65);
 }
 
-/* ---------- Recent 4 numbers ---------- */
+/* ---------- Recent 4 numbers (dropdown on phone input tap) ---------- */
+.phone-field-wrap {
+  position: relative;
+}
+
 .recent-numbers {
-  margin-bottom: 22px;
-  padding: 14px 16px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: 12px 14px;
   border-radius: 16px;
-  background: var(--note);
+  background: var(--surface);
   border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -18px rgba(2, 6, 23, 0.35);
+  animation: modal-pop 0.14s ease;
 }
 
 .recent-numbers[hidden] { display: none; }
@@ -565,6 +575,80 @@
 .confirm-cancel-btn:hover:not(:disabled) {
   background: var(--note);
   color: var(--ink);
+}
+
+/* ---------- Result Popup Modal ---------- */
+.airtime-result-modal {
+  max-width: 420px;
+  text-align: center;
+}
+
+.airtime-result-modal h2 {
+  padding-right: 0;
+}
+
+.airtime-result-modal .confirm-summary-card {
+  text-align: left;
+}
+
+.result-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.result-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.result-icon--success {
+  background: var(--pastel-mint);
+  color: #166534;
+}
+
+.result-icon--pending {
+  background: var(--pastel-sand);
+  color: #92400e;
+}
+
+.result-icon--error {
+  background: var(--pastel-pink);
+  color: #9f1239;
+}
+
+.result-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  margin-bottom: 10px;
+}
+
+.result-badge--success {
+  background: var(--pastel-mint);
+  color: #166534;
+}
+
+.result-badge--pending {
+  background: var(--pastel-sand);
+  color: #92400e;
+}
+
+.result-badge--error {
+  background: var(--pastel-pink);
+  color: #9f1239;
+}
+
+.confirm-mono {
+  word-break: break-all;
 }
 
 @media (max-width: 600px) {
