@@ -37,9 +37,11 @@ async function providerFetch(url: string, init: RequestInit = {}): Promise<Respo
   }
 }
 
+const apiKey = () => Deno.env.get("GSUBZ_API_KEY")?.trim() ?? "";
+
 const payHeaders = () => ({
   "Content-Type": "application/x-www-form-urlencoded",
-  Authorization: `Bearer ${Deno.env.get("GSUBZ_API_KEY")}`,
+  Authorization: `Bearer ${apiKey()}`,
   "User-Agent": USER_AGENT,
 });
 
@@ -129,7 +131,14 @@ async function purchase(req: Request, admin: ReturnType<typeof adminClient>, p: 
     const res = await providerFetch(`${BASE}${TEST_MODE ? "/testpay/" : "/pay/"}`, {
       method: "POST",
       headers: payHeaders(),
-      body: new URLSearchParams({ serviceID: p.serviceID, amount: String(p.costNaira), phone: p.phone, requestID: p.requestId, ...p.extra }),
+      body: new URLSearchParams({
+        api: apiKey(),
+        serviceID: p.serviceID,
+        amount: p.isData ? "" : String(p.costNaira),
+        phone: p.phone,
+        requestID: p.requestId,
+        ...p.extra,
+      }),
     });
     reply = await res.json().catch(() => null);
   } catch {
