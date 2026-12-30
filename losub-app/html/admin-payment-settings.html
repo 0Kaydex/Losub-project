@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="../js/theme.js"></script>
+  <title>Payment Settings — Losub Admin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/app-shell.css" />
+  <link rel="stylesheet" href="../css/admin-shell.css" />
+  <link rel="stylesheet" href="../css/admin-common.css" />
+</head>
+<body class="app-shell-page">
+
+  <div class="app-shell admin-shell">
+
+    <div id="adminSidebar"></div>
+
+    <div class="app-shell__main">
+      <header class="topbar">
+        <button class="topbar__menu-btn" id="topbarMenuBtn" aria-label="Open menu">
+          <svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#menu"></use></svg>
+        </button>
+        <h1 class="topbar__title">Payment Settings</h1>
+      </header>
+
+      <main class="page-content">
+
+        <section class="page__header">
+          <h2>Active Payment Provider</h2>
+          <p>Only one payment provider is active at a time for new wallet funding. Both webhooks stay active so earlier payments are still credited. Secret keys are stored only in server environment variables and are never shown here.</p>
+        </section>
+
+        <p id="paymentSettingsMessage" class="auth-message" role="status" hidden></p>
+
+        <section class="panel">
+          <div class="section-header">
+            <h2>Providers</h2>
+            <span id="lastSwitchedMeta" class="admin-list__meta">Loading…</span>
+          </div>
+
+          <div id="providerCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px;">
+            <p class="admin-list__meta">Loading payment settings…</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="confirmSwitchOverlay" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmSwitchTitle">
+      <button type="button" class="modal__close" id="confirmSwitchClose" aria-label="Close">&times;</button>
+      <h2 id="confirmSwitchTitle">Switch payment provider?</h2>
+      <p class="modal__sub" id="confirmSwitchText"></p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+        <button type="button" class="admin-action-btn" id="confirmSwitchCancel">Cancel</button>
+        <button type="button" class="admin-action-btn admin-action-btn--primary" id="confirmSwitchBtn">Confirm switch</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="../js/app-shell.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase-client.js"></script>
+  <script src="../js/admin-payment-settings.js"></script>
+  <script src="../js/load-admin-sidebar.js"></script>
+</body>
+</html>

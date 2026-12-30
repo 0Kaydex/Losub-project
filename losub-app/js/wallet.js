@@ -530,7 +530,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // -------------------------------------------------------
-  // Flutterwave payment
+  // Wallet funding (active provider decided on server)
   // -------------------------------------------------------
 
   const ALLOWED_FLUTTERWAVE_CHECKOUT_HOSTS = new Set([
@@ -543,11 +543,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     .addEventListener(
       "click",
       () => {
-        startFlutterwaveCheckout();
+        startWalletCheckout();
       }
     );
 
-  async function startFlutterwaveCheckout() {
+  async function startWalletCheckout() {
     clearFundError();
 
     if (!selectedFundAmount || selectedFundAmount < MIN_FUNDING_AMOUNT) {
@@ -555,23 +555,73 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    setFundButtonLoading("Opening Flutterwave…");
+    setFundButtonLoading("Starting checkout…");
     try {
-      const checkout = await Losub.invoke("flutterwave-create-payment", {
+      const checkout = await Losub.invoke("payment-create", {
         body: { amount: selectedFundAmount },
       });
-      const checkoutUrl = new URL(checkout.link);
-      if (
-        checkoutUrl.protocol !== "https:"
-        || !ALLOWED_FLUTTERWAVE_CHECKOUT_HOSTS.has(checkoutUrl.hostname)
-      ) {
-        throw new Error("Flutterwave returned an invalid checkout link.");
+
+      if (checkout.mode === "popup" && checkout.access_code) {
+        if (typeof PaystackPop === "undefined") {
+          throw new Error("Payment window failed to load. Refresh the page and try again.");
+        }
+        const popup = new PaystackPop();
+        popup.checkout({
+          access_code: checkout.access_code,
+          onSuccess: (transaction) => {
+            const ref = transaction?.reference || checkout.reference;
+            setFundButtonLoading("Confirming payment…");
+            void (async () => {
+              const statusEl = document.getElementById("walletPaymentStatus");
+              try {
+                const data = await Losub.invoke("paystack-verify", {
+                  body: { reference: ref },
+                });
+                if (data.balance === undefined) {
+                  throw new Error("Payment was verified, but the wallet balance was not returned.");
+                }
+                currentBalance = data.balance;
+                renderBalance();
+                closeFundModal();
+                await loadWallet();
+                if (statusEl) {
+                  statusEl.hidden = false;
+                  statusEl.className = "wallet-payment-status wallet-payment-status--success";
+                  statusEl.textContent = "Payment confirmed. Your wallet has been funded.";
+                }
+              } catch (error) {
+                showError(
+                  `${error.message || "Payment confirmation failed."} Reference: ${ref}`
+                );
+              } finally {
+                resetFundButton();
+              }
+            })();
+          },
+          onClose: () => {
+            resetFundButton();
+          },
+        });
+        return;
       }
-      window.location.assign(checkoutUrl.href);
+
+      if (checkout.mode === "redirect" && checkout.link) {
+        const checkoutUrl = new URL(checkout.link);
+        if (
+          checkoutUrl.protocol !== "https:"
+          || !ALLOWED_FLUTTERWAVE_CHECKOUT_HOSTS.has(checkoutUrl.hostname)
+        ) {
+          throw new Error("Payment returned an invalid checkout link.");
+        }
+        window.location.assign(checkoutUrl.href);
+        return;
+      }
+
+      throw new Error("Checkout could not be started. Please try again.");
     } catch (error) {
       resetFundButton();
-      showError(error.message || "Couldn't open Flutterwave. Please try again.");
-      console.error("Flutterwave initialization error:", error);
+      showError(error.message || "Couldn't start payment. Please try again.");
+      console.error("Wallet checkout error:", error);
     }
   }
 
@@ -590,7 +640,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     message.className = "wallet-payment-status";
-    message.textContent = "Confirming your Flutterwave payment…";
+    message.textContent = "Confirming your payment…";
     try {
       const data = await Losub.invoke("flutterwave-verify", {
         body: { transaction_id: transactionId, tx_ref: txRef },

@@ -5,6 +5,12 @@ project_id = "losub"
 # Every function checks the caller itself (see _shared/http.ts), so the gateway JWT check is turned off.
 # This also keeps them working with Supabase's newer signing keys. Payment webhooks and mail sender
 # authenticate their provider or cron secret themselves.
+[functions.payment-create]
+verify_jwt = false
+
+[functions.payment-settings]
+verify_jwt = false
+
 [functions.paystack-verify]
 verify_jwt = false
 

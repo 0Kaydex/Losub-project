@@ -54,6 +54,7 @@ const ENV = {
 };
 const world = {
   paystack: {},
+  paystackInits: [],
   flutterwaveTransactions: {},
   flutterwaveCheckouts: [],
   gsubzPay: "success",
@@ -66,6 +67,18 @@ const reply = (body, status = 200) => new Response(typeof body === "string" ? bo
 
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
+  if (url === "https://api.paystack.co/transaction/initialize") {
+    const payload = JSON.parse(init.body);
+    world.paystackInits.push(payload);
+    return reply({
+      status: true,
+      data: {
+        authorization_url: `https://checkout.paystack.com/test_${payload.reference}`,
+        access_code: `ac_${payload.reference}`,
+        reference: payload.reference,
+      },
+    });
+  }
   if (url === "https://api.flutterwave.com/v3/payments") {
     const checkout = JSON.parse(init.body);
     world.flutterwaveCheckouts.push(checkout);
@@ -116,6 +129,8 @@ async function load(name) {
   return globalThis.__handler;
 }
 const fn = {
+  paymentCreate: await load("payment-create"),
+  paymentSettings: await load("payment-settings"),
   verify: await load("paystack-verify"),
   webhook: await load("paystack-webhook"),
   flutterwaveCreate: await load("flutterwave-create-payment"),
@@ -144,7 +159,7 @@ const balance = async (u) => Number((await db.query(`select balance_kobo from wa
 const txs = async (u) => (await db.query(`select type, amount_kobo, status, reference from wallet_transactions where user_id = $1 order by id`, [ids[u]])).rows.map((r) => [r.type, Number(r.amount_kobo), r.status]);
 const sign = (body) => createHmac("sha512", ENV.PAYSTACK_SECRET_KEY).update(body).digest("hex");
 const charge = (reference, amount, email) => JSON.stringify({ event: "charge.success", data: { reference, amount, customer: { email } } });
-const pay = (reference, amount, email) => (world.paystack[reference] = { amount, customer: { email } });
+const pay = (reference, amount, email, paid_at = "2020-01-01T00:00:00.000Z") => (world.paystack[reference] = { amount, customer: { email }, paid_at });
 
 let passed = 0, failed = 0;
 async function test(name, run) {
@@ -152,17 +167,80 @@ async function test(name, run) {
   catch (e) { failed++; console.log(`  FAIL ${name}\n         ${String(e.message).split("\n")[0]}`); }
 }
 
+console.log("\nPayment settings & provider switching");
+await test("defaults to paystack and never exposes secret keys", async () => {
+  const res = await call(fn.paymentSettings, "/", { user: "ada", method: "GET" });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.active_provider, "paystack");
+  assert.equal(res.data.providers.paystack.configured, true);
+  assert.equal(res.data.providers.flutterwave.configured, true);
+  const raw = JSON.stringify(res.data);
+  assert.equal(raw.includes(ENV.PAYSTACK_SECRET_KEY), false);
+  assert.equal(raw.includes(ENV.FLUTTERWAVE_SECRET_KEY), false);
+  assert.equal(raw.includes(ENV.FLUTTERWAVE_SECRET_HASH), false);
+});
+await test("blocks normal users from reading or switching payment settings", async () => {
+  assert.equal((await call(fn.paymentSettings, "/", { user: "bola", method: "GET" })).status, 403);
+  assert.equal((await call(fn.paymentSettings, "/", { user: "bola", method: "POST", body: { provider: "flutterwave" } })).status, 403);
+  assert.equal((await call(fn.paymentSettings, "/", { method: "GET" })).status, 401);
+});
+await test("rejects client requests trying to choose a payment provider", async () => {
+  assert.equal((await call(fn.paymentCreate, "/", { user: "bola", body: { amount: 5000, provider: "flutterwave" } })).status, 403);
+  assert.equal((await call(fn.paymentCreate, "/", { user: "bola", body: { amount: 5000, gateway: "paystack" } })).status, 403);
+  assert.equal((await call(fn.flutterwaveCreate, "/", { user: "ada", body: { amount: 5000 } })).status, 409);
+});
+
+let paystackIntentRef;
+await test("initializes Paystack checkout server-side with user-bound intent", async () => {
+  const res = await call(fn.paymentCreate, "/", { user: "bola", body: { amount: 5000 } });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.mode, "popup");
+  assert.match(res.data.reference, /^losub_ps_[0-9a-f-]{36}$/);
+  assert.equal(res.data.access_code, `ac_${res.data.reference}`);
+  paystackIntentRef = res.data.reference;
+  const intent = await db.query(`select user_id, amount_kobo from paystack_payment_intents where reference = $1`, [paystackIntentRef]);
+  assert.equal(intent.rows[0].user_id, ids.bola);
+  assert.equal(Number(intent.rows[0].amount_kobo), 500000);
+});
+
 console.log("\nPaystack verify (wallet page)");
 await test("rejects a caller who is not logged in or has a bad token", async () => {
   assert.equal((await call(fn.verify, "/", { body: { reference: "ref_a1" } })).status, 401);
   assert.equal((await call(fn.verify, "/", { user: "not-a-user", body: { reference: "ref_a1" } })).status, 401);
 });
-await test("credits a verified payment once and says so when repeated", async () => {
-  pay("ref_ok1", 500000, "bola@t.test");
-  const first = await call(fn.verify, "/", { user: "bola", body: { reference: "ref_ok1" } });
-  assert.equal(first.status, 200); assert.equal(first.data.message, "Wallet funded."); assert.equal(first.data.balance, 4950);
-  const again = await call(fn.verify, "/", { user: "bola", body: { reference: "ref_ok1" } });
-  assert.equal(again.data.message, "Already processed."); assert.equal(await balance("bola"), 495000);
+await test("credits a verified intent payment once using the raw reference format", async () => {
+  pay(paystackIntentRef, 500000, "bola@t.test", new Date().toISOString());
+  const first = await call(fn.verify, "/", { user: "bola", body: { reference: paystackIntentRef } });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.message, "Wallet funded.");
+  assert.equal(first.data.balance, 4950);
+  const tx = await db.query(`select reference from wallet_transactions where user_id = $1 and type = 'fund'`, [ids.bola]);
+  assert.equal(tx.rows[0].reference, paystackIntentRef);
+  const again = await call(fn.verify, "/", { user: "bola", body: { reference: paystackIntentRef } });
+  assert.equal(again.data.message, "Already processed.");
+  assert.equal(await balance("bola"), 495000);
+});
+await test("rejects underpaid intent payment and wrong-user intent payment", async () => {
+  const init2 = await call(fn.paymentCreate, "/", { user: "bola", body: { amount: 5000 } });
+  const ref2 = init2.data.reference;
+  pay(ref2, 100000, "bola@t.test", new Date().toISOString());
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: { reference: ref2 } })).status, 400);
+  assert.equal((await call(fn.verify, "/", { user: "chi", body: { reference: ref2 } })).status, 403);
+  assert.equal(await balance("bola"), 495000);
+});
+await test("allows legacy Paystack reference paid before cutover once (same raw ref), blocks post-cutover unmatched ref", async () => {
+  const legacyRef = "losub_paystack_old_1700000000";
+  pay(legacyRef, 200000, "bola@t.test", "2025-01-01T00:00:00.000Z");
+  const first = await call(fn.verify, "/", { user: "bola", body: { reference: legacyRef } });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.message, "Wallet funded.");
+  const second = await call(fn.verify, "/", { user: "bola", body: { reference: legacyRef } });
+  assert.equal(second.data.message, "Already processed.");
+  // Post-cutover reference with no matching intent MUST be rejected
+  const futureRef = "losub_paystack_fake_new";
+  pay(futureRef, 200000, "bola@t.test", "2099-01-01T00:00:00.000Z");
+  assert.equal((await call(fn.verify, "/", { user: "bola", body: { reference: futureRef } })).status, 404);
+  assert.equal(await balance("bola"), 690000);
 });
 await test("refuses someone else's payment, unknown references and malformed input", async () => {
   pay("ref_chi", 500000, "chi@t.test");
@@ -194,6 +272,13 @@ await test("credits a signed charge.success exactly once, even if delivered twic
   for (let i = 0; i < 2; i++) assert.equal((await call(fn.webhook, "/", { raw: body, headers: { "x-paystack-signature": sign(body) } })).status, 200);
   assert.equal(await balance("chi"), 295000);
 });
+await test("ignores unmatched post-cutover webhook payments", async () => {
+  const ref = "ref_no_intent_new";
+  const body = charge(ref, 400000, "chi@t.test");
+  pay(ref, 400000, "chi@t.test", "2099-01-01T00:00:00.000Z");
+  assert.equal((await call(fn.webhook, "/", { raw: body, headers: { "x-paystack-signature": sign(body) } })).status, 200);
+  assert.equal(await balance("chi"), 295000);
+});
 await test("never credits what Paystack does not confirm, other events, unknown emails, or tiny amounts", async () => {
   const sig = (b) => ({ "x-paystack-signature": sign(b) });
   const unconfirmed = charge("ref_fake", 900000, "chi@t.test");           // body says paid, Paystack has no record
@@ -205,6 +290,24 @@ await test("never credits what Paystack does not confirm, other events, unknown 
   const tiny = charge("ref_s", 5000, "chi@t.test"); pay("ref_s", 5000, "chi@t.test");
   assert.equal((await call(fn.webhook, "/", { raw: tiny, headers: sig(tiny) })).status, 200);
   assert.equal(await balance("chi"), 295000);
+});
+
+await test("admin switches to Flutterwave, logs audit entry, and inactive Paystack webhook still credits valid intent", async () => {
+  const psInit = await call(fn.paymentCreate, "/", { user: "chi", body: { amount: 2000 } });
+  const psRef = psInit.data.reference;
+
+  const switched = await call(fn.paymentSettings, "/", { user: "ada", method: "POST", body: { provider: "flutterwave" } });
+  assert.equal(switched.status, 200);
+  assert.equal(switched.data.active_provider, "flutterwave");
+  const audit = await db.query(`select actor_id, action, details from audit_log where action = 'payment_provider.switch' order by id desc limit 1`);
+  assert.equal(audit.rows[0].actor_id, ids.ada);
+  assert.match(audit.rows[0].details, /paystack.*flutterwave/i);
+
+  // Paystack is now INACTIVE, yet its webhook MUST still credit the earlier valid intent
+  pay(psRef, 200000, "chi@t.test", new Date().toISOString());
+  const whBody = charge(psRef, 200000, "chi@t.test");
+  assert.equal((await call(fn.webhook, "/", { raw: whBody, headers: { "x-paystack-signature": sign(whBody) } })).status, 200);
+  assert.equal(await balance("chi"), 295000 + 195000);
 });
 
 console.log("\nFlutterwave checkout and verification");

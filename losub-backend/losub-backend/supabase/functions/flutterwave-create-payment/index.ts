@@ -10,6 +10,15 @@ Deno.serve(async (req) => {
   if (caller instanceof Response) return caller;
 
   const body = await req.json().catch(() => null);
+  if (body && typeof body === "object" && ("provider" in body || "payment_provider" in body || "gateway" in body)) {
+    return json(req, { error: "Payment provider cannot be chosen by the client." }, 403);
+  }
+
+  const { data: activeProvider } = await admin.rpc("get_active_payment_provider");
+  if (activeProvider !== "flutterwave") {
+    return json(req, { error: "This payment method is currently unavailable. Please refresh and try again." }, 409);
+  }
+
   const amount = body?.amount;
   if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(amount * 100)) {
     return json(req, { error: "Enter a valid whole-naira funding amount." }, 400);
