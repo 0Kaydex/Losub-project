@@ -5,13 +5,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const messageEl = document.getElementById("paymentSettingsMessage");
   const providerCards = document.getElementById("providerCards");
   const lastSwitchedMeta = document.getElementById("lastSwitchedMeta");
+  const fundingPauseBadge = document.getElementById("fundingPauseBadge");
+  const fundingPauseDesc = document.getElementById("fundingPauseDesc");
+  const toggleFundingPauseBtn = document.getElementById("toggleFundingPauseBtn");
   const confirmOverlay = document.getElementById("confirmSwitchOverlay");
+  const confirmTitle = document.getElementById("confirmSwitchTitle");
   const confirmText = document.getElementById("confirmSwitchText");
   const confirmBtn = document.getElementById("confirmSwitchBtn");
   const confirmCancel = document.getElementById("confirmSwitchCancel");
   const confirmClose = document.getElementById("confirmSwitchClose");
 
-  let pendingProvider = null;
+  let pendingAction = null; // { type: 'provider', provider } | { type: 'pause', funding_paused }
   let currentSettings = null;
 
   const providerMeta = {
@@ -38,19 +42,31 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function hideConfirm() {
-    pendingProvider = null;
+    pendingAction = null;
     confirmOverlay.hidden = true;
     confirmBtn.disabled = false;
-    confirmBtn.textContent = "Confirm switch";
+    confirmBtn.textContent = "Confirm";
   }
 
   function openConfirm(provider) {
     const label = providerMeta[provider]?.name || provider;
     const currentLabel = providerMeta[currentSettings?.active_provider]?.name || currentSettings?.active_provider || "current provider";
-    pendingProvider = provider;
+    pendingAction = { type: "provider", provider };
+    confirmTitle.textContent = "Switch payment provider?";
+    confirmBtn.textContent = "Confirm switch";
     confirmText.textContent =
       `Switch all new wallet funding from ${currentLabel} to ${label}? ` +
       `Webhooks for both providers will remain active so earlier payments are still credited. This action is logged.`;
+    confirmOverlay.hidden = false;
+  }
+
+  function openPauseConfirm(shouldPause) {
+    pendingAction = { type: "pause", funding_paused: shouldPause };
+    confirmTitle.textContent = shouldPause ? "Pause wallet funding?" : "Resume wallet funding?";
+    confirmBtn.textContent = shouldPause ? "Pause funding" : "Resume funding";
+    confirmText.textContent = shouldPause
+      ? "All new wallet funding checkouts will be blocked on the server immediately. Webhooks and verification for earlier payments will stay active. This action is logged."
+      : "Users will be able to start new wallet funding checkouts again using the active provider. This action is logged.";
     confirmOverlay.hidden = false;
   }
 
@@ -59,6 +75,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const who = data.updated_by_name || data.updated_by_email || "System default";
     const when = data.updated_at ? LosubDate.formatDateTime(data.updated_at) : "—";
     lastSwitchedMeta.textContent = `Last updated by ${who} · ${when}`;
+
+    const paused = Boolean(data.funding_paused);
+    fundingPauseBadge.textContent = paused ? "Paused" : "Open";
+    fundingPauseBadge.style.background = paused ? "#fdecea" : "#e6f6ec";
+    fundingPauseBadge.style.color = paused ? "#c0392b" : "#1e8a46";
+    fundingPauseDesc.textContent = paused
+      ? "New wallet funding checkouts are currently blocked on the server. Webhooks and verification remain active for earlier payments."
+      : "New wallet funding payments are allowed. Pausing blocks new checkouts immediately on the server while keeping both webhooks and verification active for earlier payments.";
+    toggleFundingPauseBtn.disabled = false;
+    toggleFundingPauseBtn.textContent = paused ? "Resume wallet funding" : "Pause wallet funding";
+    toggleFundingPauseBtn.className = paused ? "admin-action-btn admin-action-btn--primary" : "admin-action-btn admin-action-btn--danger";
 
     providerCards.innerHTML = ["paystack", "flutterwave"].map((key) => {
       const meta = providerMeta[key];
@@ -117,21 +144,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  toggleFundingPauseBtn.addEventListener("click", () => {
+    if (!currentSettings) return;
+    openPauseConfirm(!currentSettings.funding_paused);
+  });
+
   confirmBtn.addEventListener("click", async () => {
-    if (!pendingProvider) return;
+    if (!pendingAction) return;
     confirmBtn.disabled = true;
-    confirmBtn.textContent = "Switching…";
+    confirmBtn.textContent = "Saving…";
     try {
+      const payload = pendingAction.type === "pause"
+        ? { funding_paused: pendingAction.funding_paused }
+        : { provider: pendingAction.provider };
       const data = await Losub.invoke("payment-settings", {
         method: "POST",
-        body: { provider: pendingProvider },
+        body: payload,
       });
       hideConfirm();
       renderSettings(data);
-      showMessage(data.message || "Active payment provider updated.", "success");
+      showMessage(data.message || "Payment settings updated.", "success");
     } catch (error) {
       hideConfirm();
-      showMessage(error.message || "Couldn't switch payment provider.", "error");
+      showMessage(error.message || "Couldn't update payment settings.", "error");
     }
   });
 

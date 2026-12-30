@@ -27,10 +27,14 @@ Deno.serve(async (req) => {
     return json(req, { error: "Enter a valid whole-naira funding amount." }, 400);
   }
 
-  const { data: activeProvider, error: providerError } = await admin.rpc("get_active_payment_provider");
-  if (providerError || (activeProvider !== "paystack" && activeProvider !== "flutterwave")) {
-    console.error("Failed to read active payment provider:", providerError?.message ?? activeProvider);
+  const { data: settings, error: settingsError } = await admin.rpc("get_payment_settings_internal");
+  const activeProvider = settings?.active_provider;
+  if (settingsError || (activeProvider !== "paystack" && activeProvider !== "flutterwave")) {
+    console.error("Failed to read active payment provider:", settingsError?.message ?? activeProvider);
     return json(req, { error: "Payments are temporarily unavailable. Please try again." }, 503);
+  }
+  if (settings.funding_paused) {
+    return json(req, { error: "Wallet funding is temporarily paused. Please try again later." }, 503);
   }
 
   if (activeProvider === "paystack") {

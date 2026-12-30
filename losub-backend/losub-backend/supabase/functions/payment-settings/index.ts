@@ -58,6 +58,7 @@ Deno.serve(async (req) => {
     }
     return {
       active_provider: data.active_provider,
+      funding_paused: Boolean(data.funding_paused),
       updated_at: data.updated_at,
       updated_by_id: data.updated_by,
       updated_by_name: updatedByName,
@@ -75,6 +76,33 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return json(req, { error: "Invalid request body." }, 400);
+  }
+
+  // Toggle wallet funding pause/resume
+  if ("funding_paused" in body) {
+    if (typeof body.funding_paused !== "boolean") {
+      return json(req, { error: "funding_paused must be true or false." }, 400);
+    }
+    const { error: pauseError } = await admin.rpc("set_wallet_funding_paused_internal", {
+      p_paused: body.funding_paused,
+      p_actor: caller.id,
+    });
+    if (pauseError) return json(req, { error: pauseError.message }, 400);
+    try {
+      const updated = await loadSettings();
+      return json(req, {
+        ...updated,
+        message: body.funding_paused
+          ? "Wallet funding has been paused. Existing payments will still be verified and credited."
+          : "Wallet funding has been resumed.",
+      });
+    } catch (error) {
+      return json(req, { error: error instanceof Error ? error.message : "Could not reload payment settings." }, 500);
+    }
+  }
+
   const provider = typeof body?.provider === "string" ? body.provider.trim().toLowerCase() : "";
   if (provider !== "paystack" && provider !== "flutterwave") {
     return json(req, { error: "Provider must be 'paystack' or 'flutterwave'." }, 400);

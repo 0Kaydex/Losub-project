@@ -42,6 +42,17 @@
 
         <p id="paymentSettingsMessage" class="auth-message" role="status" hidden></p>
 
+        <section class="panel" id="fundingPausePanel">
+          <div class="section-header">
+            <h2>Wallet funding status</h2>
+            <span id="fundingPauseBadge" style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#e6f6ec;color:#1e8a46;">Open</span>
+          </div>
+          <p class="admin-list__meta" id="fundingPauseDesc" style="margin:6px 0 12px;">
+            New wallet funding payments are allowed. Pausing blocks new checkouts immediately on the server while keeping both webhooks and verification active for earlier payments.
+          </p>
+          <button type="button" class="admin-action-btn" id="toggleFundingPauseBtn" disabled>Loading…</button>
+        </section>
+
         <section class="panel">
           <div class="section-header">
             <h2>Providers</h2>

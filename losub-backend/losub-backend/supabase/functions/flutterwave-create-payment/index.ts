@@ -14,8 +14,11 @@ Deno.serve(async (req) => {
     return json(req, { error: "Payment provider cannot be chosen by the client." }, 403);
   }
 
-  const { data: activeProvider } = await admin.rpc("get_active_payment_provider");
-  if (activeProvider !== "flutterwave") {
+  const { data: settings } = await admin.rpc("get_payment_settings_internal");
+  if (settings?.funding_paused) {
+    return json(req, { error: "Wallet funding is temporarily paused. Please try again later." }, 503);
+  }
+  if (settings?.active_provider !== "flutterwave") {
     return json(req, { error: "This payment method is currently unavailable. Please refresh and try again." }, 409);
   }
 

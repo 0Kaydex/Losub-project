@@ -6,6 +6,7 @@
 create table public.payment_settings (
   id                          smallint primary key default 1 check (id = 1),
   active_provider             text not null default 'paystack' check (active_provider in ('paystack', 'flutterwave')),
+  funding_paused              boolean not null default false,
   legacy_paystack_cutover_at  timestamptz not null default now(),
   updated_by                  uuid references public.profiles (id) on delete set null,
   updated_at                  timestamptz not null default now()
@@ -43,6 +44,7 @@ create function public.get_payment_settings_internal()
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'active_provider', s.active_provider,
+    'funding_paused', s.funding_paused,
     'legacy_paystack_cutover_at', s.legacy_paystack_cutover_at,
     'updated_at', s.updated_at,
     'updated_by', s.updated_by
@@ -50,6 +52,48 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   from public.payment_settings s
   where s.id = 1
 $$;
+
+create function public.set_wallet_funding_paused_internal(p_paused boolean, p_actor uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_old boolean;
+begin
+  if p_paused is null then
+    raise exception 'funding_paused must be true or false.' using errcode = 'PT400';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_actor and role in ('admin', 'owner') and not suspended) then
+    raise exception 'Admin access required.' using errcode = 'PT403';
+  end if;
+
+  select funding_paused into v_old
+    from public.payment_settings
+   where id = 1
+   for update;
+
+  if not found then
+    insert into public.payment_settings (id, active_provider, funding_paused, updated_by, updated_at)
+    values (1, 'paystack', p_paused, p_actor, now());
+    v_old := false;
+  else
+    update public.payment_settings
+       set funding_paused = p_paused,
+           updated_by = p_actor,
+           updated_at = now()
+     where id = 1;
+  end if;
+
+  if v_old is distinct from p_paused then
+    perform public.log_audit(
+      p_actor,
+      case when p_paused then 'payment_funding.pause' else 'payment_funding.resume' end,
+      'setting',
+      'funding_paused',
+      case when p_paused then 'Paused new wallet funding' else 'Resumed wallet funding' end
+    );
+  end if;
+
+  return public.get_payment_settings_internal();
+end $$;
 
 create function public.set_payment_provider_internal(p_provider text, p_actor uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -153,6 +197,7 @@ begin
   return (
     select jsonb_build_object(
       'active_provider', s.active_provider,
+      'funding_paused', s.funding_paused,
       'updated_at', s.updated_at,
       'updated_by_id', s.updated_by,
       'updated_by_name', p.full_name,
@@ -209,6 +254,7 @@ end $$;
 -- Permissions ---------------------------------------------------------------------------------------
 revoke all on function public.get_active_payment_provider() from public, anon, authenticated;
 revoke all on function public.get_payment_settings_internal() from public, anon, authenticated;
+revoke all on function public.set_wallet_funding_paused_internal(boolean, uuid) from public, anon, authenticated;
 revoke all on function public.set_payment_provider_internal(text, uuid) from public, anon, authenticated;
 revoke all on function public.register_paystack_intent(uuid, text, bigint) from public, anon, authenticated;
 revoke all on function public.fund_paystack_wallet(uuid, text, bigint) from public, anon, authenticated;
@@ -217,6 +263,7 @@ revoke all on function public.admin_set_payment_provider(text) from public, anon
 
 grant execute on function public.get_active_payment_provider() to service_role;
 grant execute on function public.get_payment_settings_internal() to service_role;
+grant execute on function public.set_wallet_funding_paused_internal(boolean, uuid) to service_role;
 grant execute on function public.set_payment_provider_internal(text, uuid) to service_role;
 grant execute on function public.register_paystack_intent(uuid, text, bigint) to service_role;
 grant execute on function public.fund_paystack_wallet(uuid, text, bigint) to service_role;

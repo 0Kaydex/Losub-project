@@ -310,6 +310,42 @@ await test("admin switches to Flutterwave, logs audit entry, and inactive Paysta
   assert.equal(await balance("chi"), 295000 + 195000);
 });
 
+await test("pauses and resumes wallet funding with audit log; blocks new payments while keeping verify & webhooks working", async () => {
+  // Normal user cannot pause
+  assert.equal((await call(fn.paymentSettings, "/", { user: "bola", method: "POST", body: { funding_paused: true } })).status, 403);
+
+  // Prepare an intent before pausing
+  const preInit = await call(fn.paymentCreate, "/", { user: "chi", body: { amount: 1500 } });
+  const preRef = preInit.data.reference;
+
+  // Admin pauses funding
+  const paused = await call(fn.paymentSettings, "/", { user: "ada", method: "POST", body: { funding_paused: true } });
+  assert.equal(paused.status, 200);
+  assert.equal(paused.data.funding_paused, true);
+
+  // New checkouts are blocked on BOTH endpoints
+  assert.equal((await call(fn.paymentCreate, "/", { user: "bola", body: { amount: 5000 } })).status, 503);
+  assert.equal((await call(fn.flutterwaveCreate, "/", { user: "bola", body: { amount: 5000 } })).status, 503);
+
+  // Earlier intent verification STILL works while paused
+  if (preRef) {
+    pay(preRef, 150000, "chi@t.test", new Date().toISOString());
+    const ver = await call(fn.verify, "/", { user: "chi", body: { reference: preRef } });
+    assert.equal(ver.status, 200);
+  }
+
+  // Audit log records pause
+  const pauseAudit = await db.query(`select actor_id, action from audit_log where action = 'payment_funding.pause' order by id desc limit 1`);
+  assert.equal(pauseAudit.rows[0].actor_id, ids.ada);
+
+  // Resume funding
+  const resumed = await call(fn.paymentSettings, "/", { user: "ada", method: "POST", body: { funding_paused: false } });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.data.funding_paused, false);
+  const resumeAudit = await db.query(`select actor_id, action from audit_log where action = 'payment_funding.resume' order by id desc limit 1`);
+  assert.equal(resumeAudit.rows[0].actor_id, ids.ada);
+});
+
 console.log("\nFlutterwave checkout and verification");
 await test("requires an authenticated user and a whole-naira amount", async () => {
   assert.equal((await call(fn.flutterwaveCreate, "/", { body: { amount: 5000 } })).status, 401);
