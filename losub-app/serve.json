@@ -90,6 +90,10 @@
       "destination": "/html/admin-wallet.html"
     },
     {
+      "source": "/admin-payment-settings",
+      "destination": "/html/admin-payment-settings.html"
+    },
+    {
       "source": "/admin-messaging",
       "destination": "/html/admin-messaging.html"
     },

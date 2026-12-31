@@ -566,8 +566,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           throw new Error("Payment window failed to load. Refresh the page and try again.");
         }
         const popup = new PaystackPop();
-        popup.checkout({
-          access_code: checkout.access_code,
+        popup.resumeTransaction(checkout.access_code, {
           onSuccess: (transaction) => {
             const ref = transaction?.reference || checkout.reference;
             setFundButtonLoading("Confirming payment…");
@@ -597,6 +596,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 resetFundButton();
               }
             })();
+          },
+          onCancel: () => {
+            resetFundButton();
           },
           onClose: () => {
             resetFundButton();

@@ -43,7 +43,7 @@ export async function initializeTransaction(input: {
   const d = body?.data;
   if (!res.ok || !body?.status || typeof d?.access_code !== "string" || typeof d?.authorization_url !== "string") {
     console.error("Paystack initialization failed:", res.status, body?.message ?? "No access code returned.");
-    throw new Error("Paystack checkout could not be started. Please try again.");
+    throw new Error("Payment checkout could not be started. Please try again.");
   }
 
   return {
