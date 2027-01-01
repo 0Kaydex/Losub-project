@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       if (error) throw error;
       const user = await Losub.currentUser();
-      if (!user) throw new Error("Your profile could not be loaded. Contact Losub support.");
+      if (!user) throw new Error("Your profile could not be loaded. Email Losub support at hello@losubapp.com (or visit /help#contact).");
       redirectByRole(user);
     } catch (error) {
       showMessage(signinForm, error.message || "Couldn't log in. Try again.");

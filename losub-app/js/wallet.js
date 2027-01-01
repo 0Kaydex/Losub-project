@@ -637,7 +637,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     message.hidden = false;
     if (!transactionId || !txRef) {
       message.className = "wallet-payment-status wallet-payment-status--error";
-      message.textContent = "Payment confirmation details were incomplete. Please contact support.";
+      message.textContent = "Payment confirmation details were incomplete. Please email support at hello@losubapp.com (or visit /help#contact).";
       return;
     }
 
