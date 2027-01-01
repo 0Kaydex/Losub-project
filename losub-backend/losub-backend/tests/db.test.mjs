@@ -146,6 +146,7 @@ await test("legacy CapCut rows are repaired as unmanaged", async () => {
     returning id
   `);
   await db.exec(migration("0015_repeat_unmanaged_groups.sql"));
+  await db.exec(migration("0023_restore_join_group_guards.sql"));
   const repaired = (await rpc("ada", "list_plans")).plans.find((p) => p.id === id);
   assert.equal(repaired.kind, "login");
   assert.equal(repaired.family_price, null);
@@ -262,10 +263,8 @@ await test("unmanaged plan joins place members, create separate groups, and keep
   const browsed = await rpc("olu", "browse_groups");
   assert.equal(browsed.groups.some((x) => x.kind === "login"), false);
   await fails(rpc("bola", "join_plan", spotify), /Use the group list/);
-  const joinGroupStart = migration17.indexOf("create or replace function public.join_group");
-  const joinGroupEnd = migration17.indexOf("create or replace function public.browse_groups");
-  await db.exec(migration17.slice(joinGroupStart, joinGroupEnd));
   await fails(rpc("chi", "join_group", g1), /Join this plan from the plans list/);
+  assert.equal(Number((await root(`select count(*)::int as n from group_member_invites where group_id = $1 and user_id = $2`, [g1, ids.chi]))[0].n), 0);
   await fails(rpc("chi", "join_waitlist", id), /Unmanaged plans don't use a waitlist/);
   await fails(rpc("ada", "admin_create_group", spotify, null, null), /Admins only open groups for unmanaged plans/);
 
@@ -363,6 +362,12 @@ await test("joining charges the seat price, blocks duplicates, and updates seats
   await fails(rpc("chi", "create_group", spotify), /already a member of this plan/);
   const secondSpotifyGroup = (await rpc("dayo", "create_group", spotify)).id;
   await fails(rpc("chi", "join_group", secondSpotifyGroup), /already a member of this plan/);
+  const [inviteRow] = await root(`select status, delivery_method from group_member_invites where group_id = $1 and user_id = $2`, [spotifyGroup, ids.chi]);
+  assert.ok(inviteRow, "joining a managed group creates an invite row");
+  assert.equal(inviteRow.status, "awaiting_manager");
+  const [mgrNotif] = await root(`select text, link from notifications where user_id = $1 and link = $2 order by id desc limit 1`, [ids.bola, `/manage-group?id=${spotifyGroup}`]);
+  assert.ok(mgrNotif, "joining a managed group notifies manager with manage-group link");
+  assert.match(mgrNotif.text, /Send their plan invite/);
   await fails(rpc("femi", "join_group", spotifyGroup), /Insufficient wallet balance/);
   const mine = (await rpc("chi", "get_my_groups")).groups[0];
   assert.equal(mine.seatsFilled, 2); assert.equal(mine.yourPrice, 800); assert.equal(mine.role, "member");
