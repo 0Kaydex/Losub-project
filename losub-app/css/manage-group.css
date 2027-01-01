@@ -93,7 +93,7 @@ html, body { overflow-x: hidden; }
 
 .seat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 12px;
   min-width: 0;
 }
@@ -143,6 +143,185 @@ html, body { overflow-x: hidden; }
 
 .seat-card__status--active { background: var(--pastel-mint); color: #166534; }
 .seat-card__status--pending { background: var(--pastel-sand); color: #92400e; }
+.seat-card__status--danger { background: var(--pastel-pink); color: #9f1239; }
+.seat-card__status--info { background: var(--pastel-sky); color: #1d4ed8; }
+
+.seat-card--member-invite {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.seat-card__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.seat-card__invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.seat-card__invite-meta {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.seat-card__status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.seat-card__account-box {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.seat-card__account-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.seat-card__account-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+.seat-card__account-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.seat-card__copy-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seat-card__copy-btn:hover { border-color: var(--chip-blue); color: var(--chip-blue); }
+
+.seat-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seat-card__secondary-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seat-card__secondary-btn:hover { border-color: var(--chip-blue); color: var(--chip-blue); }
+
+.seat-card__action-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seat-card__action-btn:hover { background: var(--chip-blue); border-color: var(--chip-blue); color: #fff; }
+
+.mg-eligibility-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  background: var(--pastel-sand);
+  color: #78350f;
+  margin-bottom: 12px;
+}
+
+html:root[data-theme="dark"] .mg-eligibility-note {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+.mg-method-toggle {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mg-method-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mg-method-btn.is-active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.mg-email-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mg-email-box__value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  word-break: break-all;
+}
 
 .seat-card__remove {
   border: none;

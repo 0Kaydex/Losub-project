@@ -16,6 +16,53 @@ document.addEventListener("DOMContentLoaded", async () => {
   let group = null;
   let members = [];
   let pendingRemoveId = null;
+  let pendingInviteUserId = null;
+  let activeInviteMethod = "link";
+
+  function formatInvitePolicy() {
+    const methodLabel =
+      group.inviteMethod === "email"
+        ? "Email invite"
+        : group.inviteMethod === "link"
+          ? "Invite link"
+          : "Link or email invite";
+    const ttlLabel = group.inviteTtlDays ? ` · expires in ${group.inviteTtlDays}d` : "";
+    return `${methodLabel}${ttlLabel}`;
+  }
+
+  function displayPlanName(name) {
+    const raw = String(name || "").trim();
+    if (raw.toLowerCase() === "apple music") return "Apple Music";
+    return raw;
+  }
+
+  function formatWaitDuration(dateValue) {
+    if (!dateValue) return "";
+    const ms = Math.max(0, Date.now() - new Date(dateValue).getTime());
+    const mins = Math.floor(ms / 60000);
+    if (mins < 60) return `Waiting ${Math.max(1, mins)}m`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `Waiting ${hours}h`;
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    return remHours > 0 ? `Waiting ${days}d ${remHours}h` : `Waiting ${days}d`;
+  }
+
+  function inviteStatusMeta(inv) {
+    const status = inv?.status || "awaiting_manager";
+    if (status === "joined") return { text: "Joined", cls: "seat-card__status--active" };
+    if (status === "sent") {
+      if (inv.expiresAt) {
+        const msLeft = new Date(inv.expiresAt).getTime() - Date.now();
+        const daysLeft = Math.max(0, Math.ceil(msLeft / 86400000));
+        return { text: `Invite sent · ${daysLeft}d left`, cls: "seat-card__status--info" };
+      }
+      return { text: "Invite sent", cls: "seat-card__status--info" };
+    }
+    if (status === "resend_requested") return { text: "Resend requested", cls: "seat-card__status--danger" };
+    if (status === "expired") return { text: "Invite expired", cls: "seat-card__status--danger" };
+    return { text: "Waiting for invite", cls: "seat-card__status--pending" };
+  }
 
   function escapeHtml(value) {
     const div = document.createElement("div");
@@ -59,18 +106,59 @@ document.addEventListener("DOMContentLoaded", async () => {
     const emptySeats = group.seatsTotal - members.length;
 
     let html = members.map(m => {
+      const isManager = m.role === "manager";
       const isDefaulted = m.payment_status === "defaulted";
-      const badgeClass = isDefaulted ? "status-pill status-pill--defaulted" : "seat-card__status seat-card__status--active";
-      const badgeText = m.payment_status === "paid" ? "Active" : (isDefaulted ? "Defaulted (overdue)" : escapeHtml(m.payment_status));
+      const invStatus = m.invite?.status || "awaiting_manager";
+      const invMeta = isManager ? null : inviteStatusMeta(m.invite);
+      const canInvite = !isManager && m.payment_status === "paid";
+      const waitText = !isManager && (invStatus === "awaiting_manager" || invStatus === "resend_requested" || invStatus === "expired")
+        ? formatWaitDuration(m.joined_at)
+        : "";
+      const isResendState = invStatus === "resend_requested" || invStatus === "expired";
+      const inviteBtnText = isResendState
+        ? "Resend invite"
+        : invStatus === "sent"
+          ? "Update invite"
+          : invStatus === "joined"
+            ? "Resend"
+            : "Mark invite sent";
+
       return `
-      <div class="seat-card">
-        <span class="seat-card__avatar">${escapeHtml(initials(m.fullname))}</span>
-        <div class="seat-card__body">
-          <div class="seat-card__name">${escapeHtml(m.fullname)}</div>
-          <div class="seat-card__meta">${m.service_account ? `Plan acct: ${escapeHtml(m.service_account)}` : `Joined ${LosubDate.formatDate(m.joined_at)}`}</div>
-          <span class="${badgeClass}">${badgeText}</span>
+      <div class="seat-card ${isManager ? "" : "seat-card--member-invite"}">
+        <div class="seat-card__top">
+          <span class="seat-card__avatar">${escapeHtml(initials(m.fullname))}</span>
+          <div class="seat-card__body">
+            <div class="seat-card__name">${escapeHtml(m.fullname)}</div>
+            <div class="seat-card__meta">Joined ${LosubDate.formatDate(m.joined_at)}${isManager ? " · Manager" : ""}</div>
+            ${isManager
+              ? `<span class="${isDefaulted ? "status-pill status-pill--defaulted" : "seat-card__status seat-card__status--active"}">${isDefaulted ? "Defaulted (overdue)" : "Active"}</span>`
+              : `<div class="seat-card__status-row">
+                  <span class="seat-card__status ${invMeta.cls}" style="margin-top:0;">${escapeHtml(invMeta.text)}</span>
+                  ${isDefaulted ? `<span class="status-pill status-pill--defaulted">Defaulted (overdue)</span>` : ""}
+                </div>`}
+          </div>
+          ${isManager ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}
         </div>
-        ${m.role === "manager" ? "" : `<button type="button" class="seat-card__remove" data-id="${m.user_id}">Remove</button>`}
+        ${isManager ? "" : `
+          <div class="seat-card__account-box">
+            <div class="seat-card__account-text">
+              <span class="seat-card__account-label">Plan account</span>
+              <span class="seat-card__account-value">${m.service_account ? escapeHtml(m.service_account) : "Not saved yet"}</span>
+            </div>
+            ${m.service_account ? `<button type="button" class="seat-card__copy-btn" data-copy-email="${escapeHtml(m.service_account)}">Copy</button>` : ""}
+          </div>
+          <div class="seat-card__invite-row">
+            <span class="seat-card__invite-meta">${waitText ? escapeHtml(waitText) : (invStatus === "sent" && m.invite?.sentAt ? `Sent ${LosubDate.formatDate(m.invite.sentAt)}` : (invStatus === "joined" && m.invite?.confirmedAt ? `Confirmed ${LosubDate.formatDate(m.invite.confirmedAt)}` : ""))}</span>
+            ${canInvite
+              ? `<div class="seat-card__actions">
+                  ${invStatus === "awaiting_manager" || isResendState
+                    ? `<button type="button" class="seat-card__action-btn" data-mark-sent-id="${m.user_id}">${isResendState ? "Resend" : "Mark invite sent"}</button>
+                       ${group.inviteMethod !== "email" ? `<button type="button" class="seat-card__secondary-btn" data-invite-id="${m.user_id}">Send link</button>` : ""}`
+                    : `<button type="button" class="seat-card__secondary-btn" data-invite-id="${m.user_id}">${inviteBtnText}</button>`}
+                </div>`
+              : `<span class="seat-card__invite-meta">Unpaid</span>`}
+          </div>
+        `}
       </div>
     `;
     }).join("");
@@ -97,6 +185,32 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderAccessLink() {
     const currentEl = document.getElementById("accessLinkCurrent");
     const input = document.getElementById("accessLinkInput");
+    const policyBadge = document.getElementById("invitePolicyBadge");
+    const eligBanner = document.getElementById("eligibilityNoteBanner");
+    const accessForm = document.getElementById("accessLinkForm");
+    const accessHint = document.getElementById("accessLinkHint");
+
+    if (policyBadge) policyBadge.textContent = formatInvitePolicy();
+
+    if (eligBanner) {
+      if (group.eligibilityNote) {
+        eligBanner.textContent = group.eligibilityNote;
+        eligBanner.hidden = false;
+      } else {
+        eligBanner.hidden = true;
+      }
+    }
+
+    if (group.inviteMethod === "email") {
+      if (accessForm) accessForm.hidden = true;
+      if (currentEl) currentEl.hidden = true;
+      if (accessHint) {
+        accessHint.textContent = `This plan uses email invites sent directly from ${group.plan}. Click "Send invite" on each member card below after you send it.`;
+      }
+      return;
+    }
+
+    if (accessForm) accessForm.hidden = false;
     if (group.accessLink) {
       currentEl.hidden = false;
       currentEl.textContent = `Current link on file: ${group.accessLink}`;
@@ -169,10 +283,220 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  // ---------- Remove member ----------
+  // ---------- Per-member invite modal ----------
+  const memberInviteOverlay = document.getElementById("memberInviteModalOverlay");
+  const memberInviteMethodWrap = document.getElementById("memberInviteMethodWrap");
+  const memberInviteLinkGroup = document.getElementById("memberInviteLinkGroup");
+  const memberInviteEmailGroup = document.getElementById("memberInviteEmailGroup");
+  const memberInviteUrlInput = document.getElementById("memberInviteUrlInput");
+  const memberInviteNoteInput = document.getElementById("memberInviteNoteInput");
+  const memberInviteTargetEmail = document.getElementById("memberInviteTargetEmail");
+  const memberInviteError = document.getElementById("memberInviteError");
+  const memberInviteSubmitBtn = document.getElementById("memberInviteSubmitBtn");
+  const copyTargetEmailBtn = document.getElementById("copyTargetEmailBtn");
+
+  function syncInviteMethodUI(method) {
+    activeInviteMethod = method;
+    memberInviteMethodWrap?.querySelectorAll(".mg-method-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.method === method);
+    });
+    if (memberInviteLinkGroup) memberInviteLinkGroup.hidden = method !== "link";
+    if (memberInviteEmailGroup) memberInviteEmailGroup.hidden = method !== "email";
+    if (memberInviteSubmitBtn) {
+      memberInviteSubmitBtn.textContent = method === "email" ? "Mark invite sent" : "Send invite link";
+    }
+    if (memberInviteError) memberInviteError.hidden = true;
+  }
+
+  function openMemberInviteModal(userId) {
+    const member = members.find(m => String(m.user_id) === String(userId));
+    if (!member) return;
+    pendingInviteUserId = member.user_id;
+
+    document.getElementById("memberInviteSub").textContent =
+      `Send the ${group.plan} invite to ${member.fullname}.` +
+      (group.inviteTtlDays ? ` Expires in ${group.inviteTtlDays} days once sent.` : "");
+
+    const defaultMethod =
+      group.inviteMethod === "email"
+        ? "email"
+        : group.inviteMethod === "link"
+          ? "link"
+          : (member.invite?.deliveryMethod || (member.service_account ? "email" : "link"));
+
+    if (memberInviteMethodWrap) memberInviteMethodWrap.hidden = group.inviteMethod !== "either";
+    syncInviteMethodUI(defaultMethod);
+
+    memberInviteUrlInput.value = member.invite?.inviteUrl || group.accessLink || "";
+    memberInviteNoteInput.value = member.invite?.managerNote || "";
+    memberInviteTargetEmail.textContent = member.service_account || "Not saved yet — ask member to add it on their group page";
+    if (copyTargetEmailBtn) copyTargetEmailBtn.disabled = !member.service_account;
+    memberInviteError.hidden = true;
+    memberInviteOverlay.hidden = false;
+  }
+
+  function closeMemberInviteModal() {
+    memberInviteOverlay.hidden = true;
+    pendingInviteUserId = null;
+  }
+
+  document.getElementById("memberInviteModalClose")?.addEventListener("click", closeMemberInviteModal);
+  document.getElementById("cancelMemberInvite")?.addEventListener("click", closeMemberInviteModal);
+  memberInviteOverlay?.addEventListener("click", (e) => {
+    if (e.target.id === "memberInviteModalOverlay") closeMemberInviteModal();
+  });
+
+  memberInviteMethodWrap?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".mg-method-btn");
+    if (btn) syncInviteMethodUI(btn.dataset.method);
+  });
+
+  copyTargetEmailBtn?.addEventListener("click", () => {
+    const member = members.find(m => String(m.user_id) === String(pendingInviteUserId));
+    if (!member?.service_account) return;
+    navigator.clipboard?.writeText(member.service_account).then(() => {
+      showToast("Plan account copied.");
+    }).catch(() => {
+      showToast("Couldn't copy automatically.");
+    });
+  });
+
+  document.getElementById("memberInviteForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingInviteUserId) return;
+
+    memberInviteError.hidden = true;
+    memberInviteSubmitBtn.disabled = true;
+    const origText = memberInviteSubmitBtn.textContent;
+    memberInviteSubmitBtn.textContent = "Sending…";
+
+    try {
+      const payload = {
+        p_group_id: groupId,
+        p_user_id: pendingInviteUserId,
+        p_delivery_method: activeInviteMethod,
+        p_invite_url: activeInviteMethod === "link" ? memberInviteUrlInput.value.trim() : null,
+        p_manager_note: memberInviteNoteInput.value.trim() || null,
+      };
+      const data = await Losub.rpc("send_member_invite", payload);
+      closeMemberInviteModal();
+      showToast(data.message || "Invite updated.");
+      const membersData = await Losub.rpc("get_group_members", { p_id: groupId });
+      members = membersData.members || [];
+      renderSeats();
+    } catch (error) {
+      memberInviteError.textContent = error.message || "Couldn't send the invite.";
+      memberInviteError.hidden = false;
+    } finally {
+      memberInviteSubmitBtn.disabled = false;
+      memberInviteSubmitBtn.textContent = origText;
+    }
+  });
+
+  // ---------- Mark invite sent confirmation modal ----------
+  const markSentOverlay = document.getElementById("markSentModalOverlay");
+  const markSentModalTitle = document.getElementById("markSentModalTitle");
+  const markSentConfirmText = document.getElementById("markSentConfirmText");
+  const markSentTargetEmail = document.getElementById("markSentTargetEmail");
+  const markSentCopyEmailBtn = document.getElementById("markSentCopyEmailBtn");
+  const markSentError = document.getElementById("markSentError");
+  const confirmMarkSentBtn = document.getElementById("confirmMarkSentBtn");
+  let pendingMarkSentUserId = null;
+
+  function openMarkSentModal(userId) {
+    const member = members.find(m => String(m.user_id) === String(userId));
+    if (!member) return;
+    pendingMarkSentUserId = member.user_id;
+    const isResend = member.invite?.status === "resend_requested" || member.invite?.status === "expired";
+    const planLabel = displayPlanName(group.plan);
+    markSentModalTitle.textContent = isResend ? "Confirm invite resent?" : "Mark invite sent?";
+    markSentConfirmText.textContent = `Only confirm after you've sent the invite from ${planLabel}.`;
+    markSentTargetEmail.textContent = member.service_account || "Not saved yet — ask member to add it on their group page";
+    markSentCopyEmailBtn.disabled = !member.service_account;
+    markSentError.hidden = true;
+    confirmMarkSentBtn.textContent = isResend ? "Mark invite resent" : "Mark invite sent";
+    confirmMarkSentBtn.disabled = false;
+    markSentOverlay.hidden = false;
+  }
+
+  function closeMarkSentModal() {
+    markSentOverlay.hidden = true;
+    pendingMarkSentUserId = null;
+  }
+
+  document.getElementById("markSentModalClose")?.addEventListener("click", closeMarkSentModal);
+  document.getElementById("cancelMarkSentBtn")?.addEventListener("click", closeMarkSentModal);
+  markSentOverlay?.addEventListener("click", (e) => {
+    if (e.target.id === "markSentModalOverlay") closeMarkSentModal();
+  });
+
+  markSentCopyEmailBtn?.addEventListener("click", () => {
+    const member = members.find(m => String(m.user_id) === String(pendingMarkSentUserId));
+    if (!member?.service_account) return;
+    navigator.clipboard?.writeText(member.service_account).then(() => {
+      showToast("Plan account copied.");
+    }).catch(() => {
+      showToast("Couldn't copy automatically.");
+    });
+  });
+
+  confirmMarkSentBtn?.addEventListener("click", async () => {
+    if (!pendingMarkSentUserId) return;
+    markSentError.hidden = true;
+    confirmMarkSentBtn.disabled = true;
+    const origText = confirmMarkSentBtn.textContent;
+    confirmMarkSentBtn.textContent = "Saving…";
+
+    try {
+      const data = await Losub.rpc("send_member_invite", {
+        p_group_id: groupId,
+        p_user_id: pendingMarkSentUserId,
+        p_delivery_method: "email",
+        p_invite_url: null,
+        p_manager_note: null,
+      });
+      closeMarkSentModal();
+      showToast(data.message || "Invite marked as sent.");
+      const membersData = await Losub.rpc("get_group_members", { p_id: groupId });
+      members = membersData.members || [];
+      renderSeats();
+    } catch (error) {
+      markSentError.textContent = error.message || "Couldn't mark the invite as sent.";
+      markSentError.hidden = false;
+    } finally {
+      confirmMarkSentBtn.disabled = false;
+      confirmMarkSentBtn.textContent = origText;
+    }
+  });
+
+  // ---------- Remove / Invite / Copy click delegation ----------
   document.getElementById("seatGrid").addEventListener("click", (e) => {
+    const copyBtn = e.target.closest(".seat-card__copy-btn");
+    if (copyBtn) {
+      const email = copyBtn.dataset.copyEmail;
+      if (email) {
+        navigator.clipboard?.writeText(email).then(() => {
+          showToast("Plan account copied.");
+        }).catch(() => {
+          showToast("Couldn't copy automatically.");
+        });
+      }
+      return;
+    }
+    const markSentBtn = e.target.closest("[data-mark-sent-id]");
+    if (markSentBtn) {
+      openMarkSentModal(markSentBtn.dataset.markSentId);
+      return;
+    }
     const removeBtn = e.target.closest(".seat-card__remove");
-    if (removeBtn) openRemoveModal(removeBtn.dataset.id);
+    if (removeBtn) {
+      openRemoveModal(removeBtn.dataset.id);
+      return;
+    }
+    const inviteBtn = e.target.closest("[data-invite-id]");
+    if (inviteBtn) {
+      openMemberInviteModal(inviteBtn.dataset.inviteId);
+    }
   });
 
   const removeOverlay = document.getElementById("removeModalOverlay");

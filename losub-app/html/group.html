@@ -89,12 +89,21 @@
           </section>
 
           <section class="panel" id="accessPanel" hidden>
-            <div class="section-header"><h2 id="accessPanelTitle">Plan access</h2></div>
+            <div class="section-header">
+              <h2 id="accessPanelTitle">Plan access</h2>
+              <span class="status-pill" id="inviteStatusPill" hidden></span>
+            </div>
             <p class="manager-note" id="accessPanelNote">Your manager shared the link to access this plan.</p>
+            <p class="invite-callout" id="inviteEligibilityNote" hidden></p>
+            <p class="invite-meta" id="inviteExpiryMeta" hidden></p>
+            <p class="invite-note-box" id="inviteManagerNote" hidden></p>
             <div class="access-actions">
               <button type="button" id="viewLoginBtn" class="auth-submit" hidden>View login</button>
               <a href="#" id="accessLinkOut" target="_blank" rel="noopener" class="auth-submit" hidden>Open access link</a>
+              <button type="button" id="confirmJoinedBtn" class="auth-submit" hidden>I've joined</button>
+              <button type="button" id="requestResendBtn" class="leave-btn invite-secondary-btn" hidden>Request new invite</button>
             </div>
+            <p class="manager-note" id="inviteActionMsg" hidden style="margin-top:10px;"></p>
           </section>
 
           <section class="panel">

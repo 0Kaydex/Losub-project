@@ -345,6 +345,151 @@ document.addEventListener("DOMContentLoaded", async () => {
     const accessPanelNote = document.getElementById("accessPanelNote");
     const viewLoginBtn = document.getElementById("viewLoginBtn");
     const linkOut = document.getElementById("accessLinkOut");
+    const inviteStatusPill = document.getElementById("inviteStatusPill");
+    const inviteEligibilityNote = document.getElementById("inviteEligibilityNote");
+    const inviteExpiryMeta = document.getElementById("inviteExpiryMeta");
+    const inviteManagerNote = document.getElementById("inviteManagerNote");
+    const confirmJoinedBtn = document.getElementById("confirmJoinedBtn");
+    const requestResendBtn = document.getElementById("requestResendBtn");
+    const inviteActionMsg = document.getElementById("inviteActionMsg");
+
+    function renderMemberInvite(gData) {
+      const inv = gData.myInvite;
+      if (gData.eligibilityNote) {
+        inviteEligibilityNote.textContent = gData.eligibilityNote;
+        inviteEligibilityNote.hidden = false;
+      }
+
+      if (gData.yourRole === "manager") {
+        if (gData.accessLink) {
+          accessPanel.hidden = false;
+          viewLoginBtn.hidden = true;
+          linkOut.href = gData.accessLink;
+          linkOut.hidden = false;
+        }
+        return;
+      }
+
+      if (gData.paymentStatus !== "paid") {
+        accessPanel.hidden = false;
+        accessPanelTitle.textContent = "Plan invite";
+        accessPanelNote.textContent = "Your invite will appear here once your payment is up to date.";
+        linkOut.hidden = true;
+        return;
+      }
+
+      if (gData.requiresServiceAccount && !gData.serviceAccount) {
+        const saPanel = document.getElementById("serviceAccountPanel");
+        if (saPanel) saPanel.style.borderColor = "var(--chip-blue)";
+      }
+
+      if (!inv) {
+        if (gData.accessLink) {
+          accessPanel.hidden = false;
+          viewLoginBtn.hidden = true;
+          linkOut.href = gData.accessLink;
+          linkOut.hidden = false;
+        }
+        return;
+      }
+
+      accessPanel.hidden = false;
+      accessPanelTitle.textContent = "Your plan invite";
+      viewLoginBtn.hidden = true;
+      linkOut.hidden = true;
+      confirmJoinedBtn.hidden = true;
+      requestResendBtn.hidden = true;
+      inviteExpiryMeta.hidden = true;
+      inviteManagerNote.hidden = true;
+      inviteStatusPill.hidden = false;
+      inviteStatusPill.className = "status-pill";
+
+      const st = inv.status;
+      if (st === "joined") {
+        inviteStatusPill.textContent = "Joined";
+        inviteStatusPill.classList.add("status-pill--paid");
+        accessPanelNote.textContent = `You confirmed you joined this ${gData.plan} plan.`;
+      } else if (st === "sent") {
+        inviteStatusPill.textContent = "Invite ready";
+        inviteStatusPill.classList.add("status-pill--info");
+        if (inv.deliveryMethod === "email") {
+          accessPanelNote.textContent = `Your manager sent the ${gData.plan} invite to ${inv.targetEmail || "your plan account email"}. Check your inbox (and spam folder) to accept it.`;
+        } else {
+          accessPanelNote.textContent = `Open the invite link below to join this ${gData.plan} plan.`;
+          if (inv.inviteUrl) {
+            linkOut.href = inv.inviteUrl;
+            linkOut.textContent = "Open invite link";
+            linkOut.hidden = false;
+          }
+        }
+        if (inv.expiresAt) {
+          const daysLeft = Math.max(0, Math.ceil((new Date(inv.expiresAt).getTime() - Date.now()) / 86400000));
+          inviteExpiryMeta.textContent = `Accept within ${daysLeft} day${daysLeft === 1 ? "" : "s"} (expires ${LosubDate.formatDate(inv.expiresAt)}).`;
+          inviteExpiryMeta.hidden = false;
+        }
+        confirmJoinedBtn.hidden = false;
+        requestResendBtn.hidden = false;
+      } else if (st === "expired") {
+        inviteStatusPill.textContent = "Expired";
+        inviteStatusPill.classList.add("status-pill--defaulted");
+        accessPanelNote.textContent = `Your previous ${gData.plan} invite expired before it was accepted.`;
+        requestResendBtn.hidden = false;
+      } else if (st === "resend_requested") {
+        inviteStatusPill.textContent = "Resend requested";
+        inviteStatusPill.classList.add("status-pill--pending");
+        accessPanelNote.textContent = "We notified your manager to send a fresh invite. You'll be notified once it's ready.";
+      } else {
+        inviteStatusPill.textContent = "Waiting on manager";
+        inviteStatusPill.classList.add("status-pill--pending");
+        accessPanelNote.textContent = gData.requiresServiceAccount && !gData.serviceAccount
+          ? `Save your ${gData.plan} email/username in the box above so your manager can send your invite.`
+          : "Your manager has been notified and will send your invite shortly.";
+        if (gData.accessLink && gData.inviteMethod !== "email") {
+          linkOut.href = gData.accessLink;
+          linkOut.textContent = "Open group link";
+          linkOut.hidden = false;
+        }
+      }
+
+      if (inv.managerNote) {
+        inviteManagerNote.textContent = `Note from manager: ${inv.managerNote}`;
+        inviteManagerNote.hidden = false;
+      }
+    }
+
+    confirmJoinedBtn?.addEventListener("click", async () => {
+      confirmJoinedBtn.disabled = true;
+      inviteActionMsg.hidden = true;
+      try {
+        const res = await Losub.rpc("confirm_member_invite_joined", { p_group_id: groupId });
+        inviteActionMsg.textContent = res.message || "Confirmed!";
+        inviteActionMsg.hidden = false;
+        const refreshed = await Losub.rpc("get_group", { p_id: groupId });
+        renderMemberInvite(refreshed);
+      } catch (err) {
+        inviteActionMsg.textContent = err.message || "Couldn't confirm right now.";
+        inviteActionMsg.hidden = false;
+      } finally {
+        confirmJoinedBtn.disabled = false;
+      }
+    });
+
+    requestResendBtn?.addEventListener("click", async () => {
+      requestResendBtn.disabled = true;
+      inviteActionMsg.hidden = true;
+      try {
+        const res = await Losub.rpc("request_member_invite_resend", { p_group_id: groupId, p_reason: null });
+        inviteActionMsg.textContent = res.message || "Request sent.";
+        inviteActionMsg.hidden = false;
+        const refreshed = await Losub.rpc("get_group", { p_id: groupId });
+        renderMemberInvite(refreshed);
+      } catch (err) {
+        inviteActionMsg.textContent = err.message || "Couldn't send request.";
+        inviteActionMsg.hidden = false;
+      } finally {
+        requestResendBtn.disabled = false;
+      }
+    });
 
     if (isUnmanaged) {
       accessPanel.hidden = false;
@@ -371,11 +516,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         viewLoginBtn.disabled = true;
         viewLoginBtn.title = "Login details are unavailable right now";
       }
-    } else if (g.accessLink) {
-      accessPanel.hidden = false;
-      viewLoginBtn.hidden = true;
-      linkOut.href = g.accessLink;
-      linkOut.hidden = false;
+    } else {
+      renderMemberInvite(g);
     }
 
     loadGroupNotifications();

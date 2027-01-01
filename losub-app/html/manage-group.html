@@ -50,9 +50,11 @@
         <!-- ============ ACCESS LINK ============ -->
         <section class="mg-section">
           <div class="mg-section__head">
-            <h2>Plan access link</h2>
+            <h2>Plan access &amp; invite policy</h2>
+            <span class="mg-section__count" id="invitePolicyBadge"></span>
           </div>
-          <p class="mg-field__hint">Paste the invite/login link for this plan (e.g. the Netflix "Manage Access" link). Every current member gets notified when you send it.</p>
+          <p class="mg-field__hint" id="accessLinkHint">Paste the invite/login link for this plan (e.g. a reusable family invite link). You can also send or track individual invites on each member card below.</p>
+          <p class="mg-field__hint mg-eligibility-note" id="eligibilityNoteBanner" hidden></p>
           <form id="accessLinkForm" class="mg-access-form">
             <input type="url" id="accessLinkInput" placeholder="https://…" required />
             <button type="submit" class="auth-submit" id="accessLinkSubmit">Send to group</button>
@@ -127,6 +129,75 @@
           <button type="button" class="link-btn" id="copyInviteLink">Or copy invite link instead</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ MEMBER PLAN INVITE MODAL ============ -->
+  <div class="modal-overlay" id="memberInviteModalOverlay" hidden>
+    <div class="modal">
+      <button type="button" class="modal__close" id="memberInviteModalClose" aria-label="Close">&times;</button>
+      <h2>Send plan invite</h2>
+      <p class="modal__sub" id="memberInviteSub">Send the official plan invite to this member.</p>
+
+      <div class="mg-method-toggle" id="memberInviteMethodWrap" hidden>
+        <button type="button" class="mg-method-btn is-active" data-method="link">Invite link</button>
+        <button type="button" class="mg-method-btn" data-method="email">Email invite</button>
+      </div>
+
+      <form id="memberInviteForm">
+        <div id="memberInviteLinkGroup">
+          <label class="mg-field">
+            <span class="mg-field__label">Provider invite link</span>
+            <input type="url" id="memberInviteUrlInput" placeholder="https://…" maxlength="2000" />
+          </label>
+        </div>
+
+        <div id="memberInviteEmailGroup" hidden>
+          <div class="mg-email-box">
+            <div>
+              <span class="mg-field__label" style="margin-bottom:2px;">Member's plan account</span>
+              <span id="memberInviteTargetEmail" class="mg-email-box__value">Not saved yet</span>
+            </div>
+            <button type="button" class="link-btn" id="copyTargetEmailBtn">Copy</button>
+          </div>
+          <p class="mg-field__hint" id="memberInviteEmailHint">
+            Send the family invite to this address from your subscription provider's app or website, then click "Mark invite sent" below.
+          </p>
+        </div>
+
+        <label class="mg-field">
+          <span class="mg-field__label">Note for member (optional)</span>
+          <input type="text" id="memberInviteNoteInput" maxlength="500" placeholder="e.g. Use the exact household address when prompted" />
+        </label>
+
+        <p class="mg-field__error" id="memberInviteError" hidden></p>
+
+        <div class="modal__actions">
+          <button type="submit" class="auth-submit" id="memberInviteSubmitBtn">Send invite</button>
+          <button type="button" class="link-btn" id="cancelMemberInvite">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MARK INVITE SENT CONFIRMATION MODAL ============ -->
+  <div class="modal-overlay" id="markSentModalOverlay" hidden>
+    <div class="modal">
+      <button type="button" class="modal__close" id="markSentModalClose" aria-label="Close">&times;</button>
+      <h2 id="markSentModalTitle">Mark invite sent?</h2>
+      <p class="modal__sub" id="markSentConfirmText">Only confirm after you've sent the invite from Apple Music.</p>
+      <div class="mg-email-box" id="markSentEmailBox">
+        <div style="min-width:0;flex:1;">
+          <span class="mg-field__label" style="margin-bottom:2px;">Member's plan account</span>
+          <span id="markSentTargetEmail" class="mg-email-box__value">Not saved yet</span>
+        </div>
+        <button type="button" class="link-btn" id="markSentCopyEmailBtn">Copy</button>
+      </div>
+      <p class="mg-field__error" id="markSentError" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="auth-submit" id="confirmMarkSentBtn">Mark invite sent</button>
+        <button type="button" class="link-btn" id="cancelMarkSentBtn">Cancel</button>
+      </div>
     </div>
   </div>
 

@@ -121,6 +121,48 @@
 
 .access-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 
+.invite-callout {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  background: var(--pastel-sand);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html:root[data-theme="dark"] .invite-callout {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+.invite-meta {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.invite-note-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--note);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.invite-secondary-btn {
+  width: auto;
+  min-height: 42px;
+  padding: 10px 16px;
+}
+
+.status-pill--info { background: var(--pastel-sky); color: #1d4ed8; }
+
 .login-modal { max-width: 480px; }
 
 .login-note {
