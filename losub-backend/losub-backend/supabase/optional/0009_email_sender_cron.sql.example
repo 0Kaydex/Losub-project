@@ -1,16 +1,36 @@
--- OPTIONAL and manual: runs the email sender every 5 minutes so queued reminders actually go out.
--- Before running: enable the pg_net extension (Database > Extensions), then replace the two placeholders.
--- Run it by hand in the SQL editor. It is not part of the automatic migrations because it contains a secret.
--- (For better secret handling you can keep the value in Supabase Vault instead.)
+-- OPTIONAL and manual: runs the email sender every 5 minutes so queued emails actually go out.
+-- Before running:
+--   1. In Supabase Dashboard > Project Settings > Vault, create a secret named 'cron_secret'
+--      whose value matches the Edge Function secret CRON_SECRET.
+--   2. Replace YOUR-PROJECT-REF below with your Supabase project ref.
+-- Run it by hand in the SQL Editor. It is not part of the automatic migrations.
 
+-- 1. Enable pg_net so pg_cron can call the send-emails Edge Function over HTTP.
+create extension if not exists pg_net with schema extensions;
+
+-- 2. Replace any existing losub-send-emails schedule.
+do $$
+begin
+  perform cron.unschedule(jobid)
+    from cron.job
+   where jobname = 'losub-send-emails';
+end $$;
+
+-- 3. Schedule send-emails every 5 minutes, reading CRON_SECRET from Vault.
+--    If 'cron_secret' is missing from Vault, no HTTP request is sent.
 select cron.schedule(
   'losub-send-emails',
   '*/5 * * * *',
   $$
   select net.http_post(
-    url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-emails',
-    headers := jsonb_build_object('x-cron-secret', 'YOUR_CRON_SECRET', 'Content-Type', 'application/json'),
-    body := '{}'::jsonb
+    url     := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-emails',
+    headers := jsonb_build_object(
+      'x-cron-secret', decrypted_secret,
+      'Content-Type',  'application/json'
+    ),
+    body    := '{}'::jsonb
   )
+  from vault.decrypted_secrets
+  where name = 'cron_secret'
   $$
 );
