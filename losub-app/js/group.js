@@ -351,10 +351,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     const inviteManagerNote = document.getElementById("inviteManagerNote");
     const confirmJoinedBtn = document.getElementById("confirmJoinedBtn");
     const requestResendBtn = document.getElementById("requestResendBtn");
+    const cantJoinHelp = document.getElementById("cantJoinHelp");
+    const cantJoinLink = document.getElementById("cantJoinLink");
     const inviteActionMsg = document.getElementById("inviteActionMsg");
+
+    function updateCantJoinLink(show, planName) {
+      if (!cantJoinHelp || !cantJoinLink) return;
+      if (!show) {
+        cantJoinHelp.hidden = true;
+        cantJoinLink.setAttribute("href", "#");
+        return;
+      }
+      const subject = encodeURIComponent(String(planName || "").trim());
+      cantJoinLink.href = `mailto:hello@losubapp.com?subject=${subject}`;
+      cantJoinHelp.hidden = false;
+    }
 
     function renderMemberInvite(gData) {
       const inv = gData.myInvite;
+      updateCantJoinLink(false, gData.plan);
       if (gData.eligibilityNote) {
         inviteEligibilityNote.textContent = gData.eligibilityNote;
         inviteEligibilityNote.hidden = false;
@@ -384,12 +399,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       if (!inv) {
+        accessPanel.hidden = false;
         if (gData.accessLink) {
-          accessPanel.hidden = false;
           viewLoginBtn.hidden = true;
           linkOut.href = gData.accessLink;
           linkOut.hidden = false;
         }
+        updateCantJoinLink(true, gData.plan);
         return;
       }
 
@@ -409,6 +425,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         inviteStatusPill.textContent = "Joined";
         inviteStatusPill.classList.add("status-pill--paid");
         accessPanelNote.textContent = `You confirmed you joined this ${gData.plan} plan.`;
+        updateCantJoinLink(false, gData.plan);
       } else if (st === "sent") {
         inviteStatusPill.textContent = "Invite ready";
         inviteStatusPill.classList.add("status-pill--info");
@@ -429,15 +446,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         confirmJoinedBtn.hidden = false;
         requestResendBtn.hidden = false;
+        updateCantJoinLink(true, gData.plan);
       } else if (st === "expired") {
         inviteStatusPill.textContent = "Expired";
         inviteStatusPill.classList.add("status-pill--defaulted");
         accessPanelNote.textContent = `Your previous ${gData.plan} invite expired before it was accepted.`;
         requestResendBtn.hidden = false;
+        updateCantJoinLink(true, gData.plan);
       } else if (st === "resend_requested") {
         inviteStatusPill.textContent = "Resend requested";
         inviteStatusPill.classList.add("status-pill--pending");
         accessPanelNote.textContent = "We notified your manager to send a fresh invite. You'll be notified once it's ready.";
+        updateCantJoinLink(true, gData.plan);
       } else {
         inviteStatusPill.textContent = "Waiting on manager";
         inviteStatusPill.classList.add("status-pill--pending");
@@ -449,6 +469,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           linkOut.textContent = "Open group link";
           linkOut.hidden = false;
         }
+        updateCantJoinLink(true, gData.plan);
       }
 
       if (inv.managerNote) {
@@ -504,17 +525,20 @@ document.addEventListener("DOMContentLoaded", async () => {
           "Your login details are being prepared. We'll notify you as soon as they're ready.";
         viewLoginBtn.disabled = true;
         viewLoginBtn.title = "Login details aren't ready yet";
+        updateCantJoinLink(g.yourRole === "member" && g.paymentStatus === "paid", g.plan);
       } else if (rawLogin) {
         accessPanelNote.textContent =
           "Keep these shared account login details private. They are only visible while your payment is up to date.";
         viewLoginBtn.disabled = false;
         viewLoginBtn.removeAttribute("title");
         setupLoginDetailsModal(viewLoginBtn, g.plan, rawLogin);
+        updateCantJoinLink(false, g.plan);
       } else {
         accessPanelNote.textContent =
           "Login details are only visible while your payment is up to date.";
         viewLoginBtn.disabled = true;
         viewLoginBtn.title = "Login details are unavailable right now";
+        updateCantJoinLink(g.yourRole === "member" && g.paymentStatus === "paid", g.plan);
       }
     } else {
       renderMemberInvite(g);

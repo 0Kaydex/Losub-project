@@ -161,6 +161,36 @@ html:root[data-theme="dark"] .invite-callout {
   padding: 10px 16px;
 }
 
+.cant-join-help {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.cant-join-link {
+  display: inline-block;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+  transition: color 0.15s ease;
+}
+
+.cant-join-link:hover,
+.cant-join-link:focus-visible {
+  color: var(--chip-blue);
+}
+
+html:root[data-theme="dark"] .cant-join-link {
+  color: var(--ink-soft);
+}
+
+html:root[data-theme="dark"] .cant-join-link:hover,
+html:root[data-theme="dark"] .cant-join-link:focus-visible {
+  color: #60a5fa;
+}
+
 .status-pill--info { background: var(--pastel-sky); color: #1d4ed8; }
 
 .login-modal { max-width: 480px; }
