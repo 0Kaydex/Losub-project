@@ -517,11 +517,20 @@ await test("only the scheduler (with the secret) can trigger it", async () => {
   assert.equal((await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": "wrong" } })).status, 401);
 });
 await test("sends queued emails once, records failures, and retries only unsent ones", async () => {
-  await db.query(`insert into email_outbox (to_email, subject, body) values ('a@t.test','Hi A','Pay <soon> & save'), ('b@t.test','Hi B','Second')`);
+  await db.query(`insert into email_outbox (to_email, subject, body, kind) values ('a@t.test','Hi A','Pay <soon> & save','renewal_reminder'), ('b@t.test','Hi B','Second','general')`);
   const run = await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } });
   assert.deepEqual(run.data, { claimed: 2, sent: 2 });
   assert.equal(world.sentMail[0].to[0], "a@t.test");
+  assert.equal(world.sentMail[0].from, "Losub <hi@t.test>");
+  assert.equal(world.sentMail[0].reply_to, "hello@losubapp.com");
+  assert.match(world.sentMail[0].html, /https:\/\/www\.losubapp\.com\/images\/logo1\.png/);
+  assert.match(world.sentMail[0].html, /alt="Losub"/);
   assert.match(world.sentMail[0].html, /Pay &lt;soon&gt; &amp; save/);          // user text is escaped in the HTML version
+  assert.match(world.sentMail[0].html, /Open wallet/);                          // CTA button for renewal_reminder
+  assert.match(world.sentMail[0].html, /hello@losubapp\.com/);
+  assert.match(world.sentMail[0].html, /losubapp\.com/);
+  assert.match(world.sentMail[0].text, /Pay <soon> & save/);                    // plain-text fallback intact
+  assert.equal(world.sentMail[1].html.includes("Open wallet"), false);          // no button for general emails
   assert.deepEqual((await call(fn.emails, "/", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } })).data, { claimed: 0, sent: 0 });
   world.resendOk = false;
   await db.query(`insert into email_outbox (to_email, subject, body) values ('c@t.test','Hi C','Third')`);

@@ -1,8 +1,6 @@
-// Sends the queued emails (renewal reminders, overdue notices) through Resend. Run every few minutes.
+// Sends the queued emails (invites, renewal reminders, overdue notices) through Resend. Run every few minutes.
 import { adminClient, safeEqual } from "../_shared/http.ts";
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+import { SUPPORT_EMAIL, formatSender, getEmailAction, renderEmailHtml, renderEmailText } from "./template.ts";
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get("CRON_SECRET");
@@ -14,17 +12,27 @@ Deno.serve(async (req) => {
   const { data: batch, error } = await admin.rpc("claim_outbox", { p_limit: 25 });
   if (error) return new Response(error.message, { status: 500 });
 
+  const from = formatSender(Deno.env.get("MAIL_FROM"));
   let sent = 0;
   for (const mail of batch ?? []) {
+    const action = getEmailAction(mail.kind);
+    const templateInput = {
+      heading: mail.subject,
+      body: mail.body,
+      ctaLabel: action?.ctaLabel ?? null,
+      ctaUrl: action?.ctaUrl ?? null,
+    };
+
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: Deno.env.get("MAIL_FROM"),
+        from,
+        reply_to: SUPPORT_EMAIL,
         to: [mail.to_email],
         subject: mail.subject,
-        text: mail.body,
-        html: `<p>${escapeHtml(mail.body)}</p><p style="color:#888">Losub</p>`,
+        text: renderEmailText(templateInput),
+        html: renderEmailHtml(templateInput),
       }),
     });
     const failure = res.ok ? null : `Resend ${res.status}: ${(await res.text()).slice(0, 200)}`;
