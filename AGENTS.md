@@ -1,9 +1,9 @@
 # Project Rules
 
 ## Git Workflow
-1. Every fix or feature gets its own new branch from the latest `origin/main`, in a separate worktree if the main folder has uncommitted work.
-2. Work and commit only on that branch.
-3. Run `npm test` and report the counts, plus what was not tested.
-4. Never push, merge, or deploy without explicit user approval.
-5. After the user confirms the change is live, check it is merged into `origin/main`, then delete the branch locally and remotely and remove its worktree. No need to ask again.
-6. Never stash, reset, clean, force push, or overwrite uncommitted files or the stash.
+1. Start every fix or feature on a new branch created from the latest `origin/main`, switched to in the main folder.
+2. If there are uncommitted changes in the main folder, stop and ask before switching branches or editing files.
+3. Work and commit only on that branch. Run `npm test` and report the pass/fail counts plus what was not tested, then wait for explicit user approval.
+4. After explicit user approval, merge the branch into `main` and push. Never deploy without explicit user approval.
+5. After the user confirms the change is live, verify it is merged into `origin/main`, delete the branch locally and remotely, and stay on `main`.
+6. Never run `git reset`, `git clean`, `git push --force`, or `git stash` commands, and never overwrite uncommitted files or the stash.
