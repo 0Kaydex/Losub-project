@@ -361,3 +361,69 @@ body.app-shell-page {
 
   .page-content { padding: 20px 16px 52px; }
 }
+
+/* ---------- Live in-app notification toast ---------- */
+.live-notif-stack {
+  position: fixed;
+  top: 72px;
+  right: 18px;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.live-notif-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 14px 36px -10px rgba(2, 6, 23, 0.28);
+  animation: live-notif-in 0.22s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+html:root[data-theme="dark"] .live-notif-toast {
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.72);
+}
+
+.live-notif-toast.is-clickable { cursor: pointer; }
+.live-notif-toast.is-clickable:hover { border-color: var(--chip-blue); }
+.live-notif-toast.is-leaving { opacity: 0; transform: translateX(18px); }
+
+.live-notif-toast__body { min-width: 0; flex: 1; }
+.live-notif-toast__title { display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.live-notif-toast__text { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); word-break: break-word; }
+
+.live-notif-toast__close {
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.live-notif-toast__close:hover { color: var(--ink); }
+
+@keyframes live-notif-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .live-notif-stack {
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

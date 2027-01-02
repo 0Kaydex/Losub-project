@@ -5,6 +5,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const ICON_MAP = { wallet: "wallet", group: "users", group_link: "link", group_message: "message", payment: "credit-card", general: "bell" };
   const LABEL_MAP = { wallet: "Wallet", group: "Group", group_link: "Access link", group_message: "Message", payment: "Payment", general: "Losub" };
   const icon = name => `<svg class="app-icon" aria-hidden="true"><use href="../images/icons/app-icons.svg#${name}"></use></svg>`;
+  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeHref = link => {
+    if (typeof link !== "string") return "";
+    const t = link.trim();
+    if (t.startsWith("/") && !t.startsWith("//")) return t;
+    if (/^https?:\/\//i.test(t)) return t;
+    return "";
+  };
+  const syncBell = () => window.LosubNotifications?.setUnread?.(notifications.some(n => !n.read));
 
   function timeAgo(isoString) {
     const diffMs = Date.now() - new Date(isoString).getTime();
@@ -25,6 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const empty = document.getElementById("fullNotifEmpty");
     const clearAllBtn = document.getElementById("clearAllNotifs");
     if (clearAllBtn) clearAllBtn.disabled = notifications.length === 0;
+    syncBell();
 
     const visible = currentFilter === "unread"
       ? notifications.filter(n => !n.read)
@@ -38,11 +48,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     list.hidden = false;
     empty.hidden = true;
 
-    list.innerHTML = visible.map(n => `
-      <li class="full-notif-item ${n.read ? 'is-read' : ''}" data-id="${n.id}">
+    list.innerHTML = visible.map(n => {
+      const href = safeHref(n.link);
+      const text = escapeHtml(n.text);
+      const id = escapeHtml(n.id);
+      return `
+      <li class="full-notif-item ${n.read ? 'is-read' : ''}" data-id="${id}">
         <span class="full-notif-item__icon">${icon(ICON_MAP[n.type] || ICON_MAP.general)}</span>
         <div class="full-notif-item__body">
-          <p>${n.link ? `<a href="${n.link}"${/^https?:\/\//.test(n.link) ? ' target="_blank" rel="noopener"' : ''}>${n.text}</a>` : n.text}</p>
+          <p>${href ? `<a href="${escapeHtml(href)}"${/^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener"' : ''}>${text}</a>` : text}</p>
           <div class="full-notif-item__meta">
             <span>${LABEL_MAP[n.type] || LABEL_MAP.general}</span>
             <span>·</span>
@@ -50,9 +64,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
         </div>
         ${!n.read ? '<span class="full-notif-item__dot-unread"></span>' : ''}
-        <button type="button" class="full-notif-item__clear" data-clear-id="${n.id}" aria-label="Clear notification">Clear</button>
+        <button type="button" class="full-notif-item__clear" data-clear-id="${id}" aria-label="Clear notification">Clear</button>
       </li>
-    `).join("");
+    `;
+    }).join("");
   }
 
   async function loadNotifications() {
